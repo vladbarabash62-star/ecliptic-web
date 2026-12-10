@@ -246,6 +246,7 @@ const ADMIN_HTML = `<!doctype html>
         <a class="btn secondary" href="/" target="_blank" rel="noreferrer">Открыть сайт</a>
         <button class="btn secondary" id="reloadBtn" type="button">Обновить</button>
         <button class="btn secondary" id="downloadAdminBackupBtn" type="button">Скачать настройки</button>
+        <button class="btn secondary" id="downloadBotBackupBtn" type="button">Настройки бота</button>
         <button class="btn secondary" id="downloadSiteBackupBtn" type="button">Скачать бэкап сайта</button>
         <button class="btn red" id="logoutBtn" type="button">Выйти</button>
       </div>
@@ -2225,6 +2226,7 @@ const ADMIN_HTML = `<!doctype html>
     });
     $('reloadBtn').addEventListener('click', loadAll);
     $('downloadAdminBackupBtn').addEventListener('click', function() { downloadBackup('admin'); });
+    $('downloadBotBackupBtn').addEventListener('click', function() { downloadBackup('bot'); });
     $('downloadSiteBackupBtn').addEventListener('click', function() { downloadBackup('site'); });
     $('reloadAnalyticsBtn').addEventListener('click', function() { loadAnalytics(0); });
     $('loadMoreEventsBtn').addEventListener('click', function() { loadAnalytics(analyticsPagination.nextOffset || analyticsEvents.length); });
