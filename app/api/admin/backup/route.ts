@@ -10,6 +10,9 @@ import { getSiteSettings } from "../../../../lib/siteSettings";
 import { defaultSiteSettings } from "../../../../lib/siteSettingsDefaults";
 import { readCloudflareState } from "../../../../lib/cloudflareStateStore";
 import { validateAdminRequest } from "../../../../lib/security";
+import { getManagerChatId } from "../../../../lib/telegramManagerStore";
+import { getTelegramCustomEmojiIds } from "../../../../lib/telegramCustomEmojiStore";
+import { TELEGRAM_SHORTHAND_DICTIONARY } from "../../../../lib/telegramShorthand";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -280,6 +283,39 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const type = url.searchParams.get("type") || "admin";
   const stamp = timestampForFile();
+
+  if (type === "bot") {
+    const [managerChatId, accountNotice] = await Promise.all([
+      getManagerChatId().catch(() => ""),
+      getTelegramCustomEmojiIds().catch(() => null),
+    ]);
+    const backup = {
+      kind: "ecliptic-telegram-bot-settings-backup",
+      version: 1,
+      generatedAt: new Date().toISOString(),
+      site: "https://ecliptic.website",
+      bot: {
+        managerUsername: "ecliptic_store_pmr",
+        managerChatId: managerChatId || null,
+        accountNotice: accountNotice ? {
+          emojiIds: accountNotice.ids,
+          template: accountNotice.template || null,
+          entities: accountNotice.entities || [],
+        } : null,
+        autoReplyDelayMs: 1000,
+        aiSupport: {
+          enabled: Boolean(process.env.GEMINI_API_KEY || process.env.GEMINI_KEY || process.env.GOOGLE_API_KEY),
+          model: process.env.GEMINI_MODEL || "gemini-3.5-flash-lite",
+          apiKeyIncluded: false,
+        },
+        shorthandDictionary: TELEGRAM_SHORTHAND_DICTIONARY,
+      },
+      excluded: ["API tokens and secrets", "customer records", "orders", "chat history", "analytics"],
+    };
+    return new Response(JSON.stringify(backup, null, 2), {
+      headers: attachmentHeaders(`ecliptic-telegram-bot-settings-${stamp}.json`, "application/json; charset=utf-8"),
+    });
+  }
 
   if (type === "recovery") {
     try {

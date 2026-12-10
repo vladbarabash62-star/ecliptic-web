@@ -1,5 +1,6 @@
 import { getProducts } from "./productStore";
 import type { ProductOffer } from "./products";
+import { TELEGRAM_SHORTHAND_PROMPT } from "./telegramShorthand";
 
 const MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 const REQUEST_TIMEOUT_MS = 4500;
@@ -51,6 +52,7 @@ export async function generateTelegramSupportReply(question: string) {
     "Используй только каталог ниже. Не придумывай цены, реквизиты, наличие, сроки или факт оплаты.",
     "Если вопрос про оплату, скриншот, возврат, аккаунт, пароль, спорную ситуацию или данных не хватает — напиши, что менеджер уточнит вопрос лично.",
     "Не оформляй заказ и не подтверждай оплату от имени магазина.",
+    TELEGRAM_SHORTHAND_PROMPT,
     "Каталог:",
     catalogContext(products),
     "Вопрос клиента:",
