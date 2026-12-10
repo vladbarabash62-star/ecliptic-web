@@ -24,7 +24,9 @@ import {
   RpTopupForm,
 } from "./ProductActionForms";
 
-export const revalidate = 0;
+// Product pages are shared by all visitors. The admin products endpoint
+// invalidates their cache immediately after a successful save.
+export const revalidate = 300;
 
 type PageProps = {
   params: Promise<{

@@ -23,25 +23,8 @@ import {
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-function sleep(milliseconds: number) {
-  return new Promise((resolve) => setTimeout(resolve, milliseconds));
-}
-
-function typingDelay(text: string) {
-  return Math.min(5000, Math.max(1800, 1200 + text.length * 18));
-}
-
 function isStartCommand(text: string) {
   return /^(?:\/start|start)(?:\s|$)/i.test(text.trim());
-}
-
-async function showTyping(chatId: number, token: string, text: string) {
-  await fetch(`https://api.telegram.org/bot${token}/sendChatAction`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ chat_id: chatId, action: "typing" }),
-  }).catch(() => undefined);
-  await sleep(typingDelay(text));
 }
 
 type TelegramUpdate = {
@@ -154,7 +137,6 @@ function escapeHtml(value: string) {
 }
 
 async function sendPlainTelegramMessage(chatId: number, text: string, token: string, replyMarkup?: Record<string, unknown>) {
-  await showTyping(chatId, token, text);
   const response = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
