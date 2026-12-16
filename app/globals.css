@@ -272,7 +272,6 @@ html {
   width: 100%;
   max-width: none;
   transform: translateY(-100%);
-  filter: blur(0.55px);
 }
 
 .products-grid {
