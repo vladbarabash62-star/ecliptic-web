@@ -221,14 +221,14 @@ html {
 .product-card::after,
 .offer-row::after {
   position: absolute;
-  right: 7%;
-  bottom: 0;
-  left: 7%;
-  height: 7px;
+  top: 0;
+  right: 5%;
+  left: 5%;
+  height: 12px;
   background:
-    radial-gradient(ellipse at 8% 100%, rgba(232, 246, 255, 0.32) 0 34%, transparent 72%),
-    radial-gradient(ellipse at 92% 100%, rgba(232, 246, 255, 0.28) 0 30%, transparent 72%),
-    linear-gradient(0deg, rgba(210, 235, 250, 0.14), transparent 92%);
+    radial-gradient(ellipse 38px 12px at 8% 0, rgba(244, 250, 255, 0.76) 0 40%, rgba(220, 239, 251, 0.5) 70%, transparent 100%),
+    radial-gradient(ellipse 48px 11px at 50% 0, rgba(244, 250, 255, 0.58) 0 38%, rgba(220, 239, 251, 0.38) 68%, transparent 100%),
+    radial-gradient(ellipse 36px 12px at 92% 0, rgba(244, 250, 255, 0.72) 0 42%, rgba(220, 239, 251, 0.46) 70%, transparent 100%);
   content: "";
   pointer-events: none;
 }

@@ -147,18 +147,15 @@ const swagPaths = Array.from({ length: garlandWidth / swagWidth }, (_, index) =>
   return `M ${start} 8 Q ${start + swagWidth / 2} 46 ${start + swagWidth} 8`;
 }).join(" ");
 
-const pineNeedlePaths = [0, 1, 2].map((shade) => {
+const pineNeedlePaths = [0, 1].map((shade) => {
   const paths: string[] = [];
-  for (let x = -4 + shade * 7; x <= garlandWidth + 4; x += 22) {
+  for (let x = 16 + shade * 19; x <= garlandWidth; x += 38) {
     const y = garlandY(x);
-    const reach = 8 + ((Math.floor(x / 22) + shade) % 3) * 2;
     paths.push(
-      `M${x} ${y}l-${reach} -${reach + 3}`,
-      `M${x} ${y}l-${Math.max(4, reach - 3)} -${reach + 8}`,
-      `M${x} ${y}l${reach} -${reach + 3}`,
-      `M${x} ${y}l${Math.max(4, reach - 3)} -${reach + 8}`,
-      `M${x - 2} ${y + 1}l-3 7`,
-      `M${x + 2} ${y + 1}l3 7`,
+      `M${x} ${y} C${x - 5} ${y - 2} ${x - 9} ${y - 8} ${x - 14} ${y - 13}`,
+      `M${x} ${y} C${x - 2} ${y - 4} ${x - 4} ${y - 10} ${x - 7} ${y - 17}`,
+      `M${x} ${y} C${x + 5} ${y - 2} ${x + 9} ${y - 8} ${x + 14} ${y - 13}`,
+      `M${x} ${y} C${x + 2} ${y - 4} ${x + 4} ${y - 10} ${x + 7} ${y - 17}`,
     );
   }
   return paths.join(" ");
@@ -183,24 +180,10 @@ function HolidayGarland() {
       viewBox={`0 0 ${garlandWidth} ${garlandHeight}`}
       preserveAspectRatio="none"
     >
-      <defs>
-        <linearGradient id="holiday-frost" x1="0" y1="0" x2="0.2" y2="1">
-          <stop offset="0" stopColor="#f5fbff" stopOpacity="0.58" />
-          <stop offset="0.38" stopColor="#c8eaff" stopOpacity="0.24" />
-          <stop offset="1" stopColor="#c8eaff" stopOpacity="0" />
-        </linearGradient>
-        <linearGradient id="holiday-frost-edge" x1="0" y1="0" x2="0.65" y2="1">
-          <stop offset="0" stopColor="#f6fcff" stopOpacity="0.46" />
-          <stop offset="0.55" stopColor="#b8e4ff" stopOpacity="0.16" />
-          <stop offset="1" stopColor="#c8eaff" stopOpacity="0" />
-        </linearGradient>
-      </defs>
-
       <path d={swagPaths} fill="none" stroke="#173522" strokeWidth="4.5" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
       <path d={swagPaths} fill="none" stroke="#3d7848" strokeWidth="2.3" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-      <path d={pineNeedlePaths[0]} fill="none" stroke="#174329" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
-      <path d={pineNeedlePaths[1]} fill="none" stroke="#34734a" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
-      <path d={pineNeedlePaths[2]} fill="none" stroke="#78a766" strokeOpacity="0.78" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+      <path d={pineNeedlePaths[0]} fill="none" stroke="#174329" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+      <path d={pineNeedlePaths[1]} fill="none" stroke="#438455" strokeOpacity="0.9" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
 
       {bulbs.map((bulb, index) => (
         <g key={`bulb-${index}`} className="holiday-bulb-group" style={{ color: bulb.color, "--bulb-delay": bulb.delay } as CSSProperties}>
