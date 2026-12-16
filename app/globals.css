@@ -241,6 +241,11 @@ html {
     background-repeat: repeat-x;
     background-size: auto 100%;
   }
+
+  .home-page,
+  .product-page-shell {
+    margin-top: -28px;
+  }
 }
 
 .snow-capped > :not(.snow-cap-layer) {
