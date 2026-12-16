@@ -5,7 +5,6 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 import { useMemo, useState } from "react";
 import { playProductHaptic } from "./haptics";
-import SnowCaps from "./SnowCaps";
 
 type ProductGroup = "all" | "services" | "games" | "social";
 type ProductCard = {
@@ -154,9 +153,8 @@ export default function ProductSearchGrid({ products }: { products: ProductCard[
                     "--home-card-delay": "0ms",
                   } as CSSProperties
                 }
-                className="home-product-card product-card snow-capped group flex min-h-[154px] min-w-0 rounded-2xl border border-white/10 bg-[#0a0d14] p-3 transition-all duration-300 hover:scale-105 hover:border-white/20"
+                className="home-product-card product-card group flex min-h-[154px] min-w-0 rounded-2xl border border-white/10 bg-[#0a0d14] p-3 transition-all duration-300 hover:scale-105 hover:border-white/20"
               >
-                <SnowCaps count={(index % 3) + 1} seed={index} size="card" />
                 <div className="flex h-full w-full min-w-0 flex-col items-center">
                   <div className="product-icon-stage mb-3 flex aspect-square w-full items-center justify-center rounded-xl bg-[#0f1420]">
                     <img

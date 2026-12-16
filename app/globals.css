@@ -218,11 +218,6 @@ html {
   align-items: stretch;
 }
 
-.snow-capped {
-  position: relative;
-  isolation: isolate;
-}
-
 .site-garland-desktop {
   display: none;
 }
@@ -248,31 +243,6 @@ html {
   }
 }
 
-.snow-capped > :not(.snow-cap-layer) {
-  position: relative;
-  z-index: 1;
-}
-
-.snow-cap-layer {
-  position: absolute;
-  z-index: 0;
-  top: -1px;
-  right: 16px;
-  left: 16px;
-  height: 0;
-  overflow: visible;
-  pointer-events: none;
-}
-
-.snow-bank {
-  position: absolute;
-  top: 0;
-  left: 0;
-  display: block;
-  width: 100%;
-  max-width: none;
-  transform: translateY(-100%);
-}
 
 .products-grid {
   animation: softReveal 260ms ease-out 120ms both;

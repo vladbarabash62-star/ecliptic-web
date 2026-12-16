@@ -8,7 +8,6 @@ import type { ProductItem } from "../../../lib/products";
 import { realOfferIcon } from "../../../lib/offerImages";
 import { createOrderCode } from "../../../lib/orderCode";
 import { playBuyHaptic } from "../../components/haptics";
-import SnowCaps from "../../components/SnowCaps";
 
 const TELEGRAM_USERNAME = "Ecliptic_Store_PMR";
 const REQUIRED_FIELDS_MESSAGE = "Заполните все поля.";
@@ -642,9 +641,8 @@ function RegionInfoBadge({
         onMouseLeave={() => setTooltip(null)}
         onFocus={showTooltip}
         onBlur={() => setTooltip(null)}
-        className="category-divider__content snow-capped w-full cursor-help transition duration-300 hover:border-cyan-200/40 hover:bg-cyan-950/30 focus:outline-none focus:ring-2 focus:ring-cyan-300/40"
+        className="category-divider__content w-full cursor-help transition duration-300 hover:border-cyan-200/40 hover:bg-cyan-950/30 focus:outline-none focus:ring-2 focus:ring-cyan-300/40"
       >
-        <SnowCaps count={(label.length % 3) + 1} seed={label.length} size="small" />
         <h3>{label}</h3>
       </button>
       {tooltip && typeof document !== "undefined"
@@ -1261,8 +1259,7 @@ export function ProductOffersWithDetails({
               style={{ animationDelay: `${140 + index * 55}ms` }}
             >
               <div className="category-divider__line" />
-              <div className="category-divider__content snow-capped">
-                <SnowCaps count={(index % 3) + 1} seed={index + productSlug.length} size="small" />
+              <div className="category-divider__content">
                 <h3>{compactDividerTitle(offer.title)}</h3>
               </div>
             </div>
@@ -1341,8 +1338,7 @@ export function ProductOffersWithDetails({
         <>
           <div className="category-divider mt-4" style={{ animationDelay: "220ms" }}>
             <div className="category-divider__line" />
-            <div className="category-divider__content snow-capped">
-              <SnowCaps count={2} seed={productSlug.length} size="small" />
+            <div className="category-divider__content">
               <h3>Наборы</h3>
             </div>
           </div>
