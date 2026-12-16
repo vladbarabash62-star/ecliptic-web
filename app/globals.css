@@ -226,11 +226,32 @@ html {
   left: 5%;
   height: 12px;
   background:
-    radial-gradient(ellipse 38px 12px at 8% 0, rgba(244, 250, 255, 0.76) 0 40%, rgba(220, 239, 251, 0.5) 70%, transparent 100%),
-    radial-gradient(ellipse 48px 11px at 50% 0, rgba(244, 250, 255, 0.58) 0 38%, rgba(220, 239, 251, 0.38) 68%, transparent 100%),
-    radial-gradient(ellipse 36px 12px at 92% 0, rgba(244, 250, 255, 0.72) 0 42%, rgba(220, 239, 251, 0.46) 70%, transparent 100%);
+    radial-gradient(ellipse 54px 10px at var(--snow-left, 10%) 0, rgba(236, 247, 255, 0.32) 0 24%, rgba(220, 239, 251, 0.15) 62%, transparent 100%),
+    radial-gradient(ellipse 64px 9px at var(--snow-mid, 50%) 0, rgba(236, 247, 255, 0.24) 0 22%, rgba(220, 239, 251, 0.12) 60%, transparent 100%),
+    radial-gradient(ellipse 50px 10px at var(--snow-right, 90%) 0, rgba(236, 247, 255, 0.3) 0 24%, rgba(220, 239, 251, 0.14) 62%, transparent 100%);
   content: "";
   pointer-events: none;
+}
+
+.product-card:nth-child(3n + 1),
+.offer-row:nth-child(3n + 1) {
+  --snow-left: 18%;
+  --snow-mid: 48%;
+  --snow-right: 88%;
+}
+
+.product-card:nth-child(3n + 2),
+.offer-row:nth-child(3n + 2) {
+  --snow-left: 10%;
+  --snow-mid: 67%;
+  --snow-right: 94%;
+}
+
+.product-card:nth-child(3n),
+.offer-row:nth-child(3n) {
+  --snow-left: 26%;
+  --snow-mid: 55%;
+  --snow-right: 82%;
 }
 
 .products-grid {
