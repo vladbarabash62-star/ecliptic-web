@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import AnalyticsTracker from "./components/AnalyticsTracker";
 import ContactButton from "./components/ContactButton";
 import FloatingReferralStar from "./components/FloatingReferralStar";
@@ -188,6 +189,16 @@ export default function RootLayout({
         {/* КОНТЕНТ */}
         <SwipeHomePreview />
         <div className="site-content relative z-10 flex min-h-screen w-full flex-col">
+          <Image
+            src="/holiday-garland.png"
+            alt=""
+            aria-hidden="true"
+            width={2816}
+            height={352}
+            sizes="100vw"
+            priority
+            className="block h-auto w-full shrink-0"
+          />
           {children}
           <SiteFooter />
         </div>
