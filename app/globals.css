@@ -220,22 +220,31 @@ html {
 
 .snow-capped {
   position: relative;
+  isolation: isolate;
+}
+
+.snow-capped > :not(.snow-cap-layer) {
+  position: relative;
+  z-index: 1;
 }
 
 .snow-cap-layer {
   position: absolute;
-  z-index: 5;
+  z-index: 0;
   inset: 0 0 auto;
-  height: 13px;
+  height: 14px;
   overflow: hidden;
+  border-radius: inherit;
   pointer-events: none;
 }
 
-.snow-cap {
+.snow-bank {
   position: absolute;
+  inset: 0 0 auto;
   display: block;
-  overflow: visible;
-  filter: drop-shadow(0 1px 1px rgba(195, 228, 244, 0.32));
+  width: 100%;
+  max-width: none;
+  filter: drop-shadow(0 1px 1px rgba(195, 228, 244, 0.26));
 }
 
 .products-grid {
@@ -768,7 +777,7 @@ main {
   }
 
   .page-intro {
-    padding-top: 54px;
+    padding-top: 0;
   }
 
   .floating-referral-star {
@@ -801,6 +810,7 @@ main {
     border-radius: 14px;
     min-height: 164px;
     padding: 9px;
+    padding-top: 12px;
   }
 
   .product-icon-stage {

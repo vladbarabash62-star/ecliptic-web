@@ -1304,7 +1304,7 @@ export function ProductOffersWithDetails({
             className="offer-row snow-capped grid w-full grid-cols-[auto_1fr_auto] items-center gap-3 rounded-2xl border border-white/15 bg-[#0f1420]/90 px-3 py-3 transition-all duration-300 hover:border-white/25 hover:bg-[#151b2a]/95"
             style={{ animationDelay: `${140 + index * 55}ms` }}
           >
-            <SnowCaps count={(index % 4) + 1} seed={index + productSlug.length} size="row" />
+            <SnowCaps count={(index % 3) + 1} seed={index + productSlug.length} size="row" />
             <OfferIcon
               icon={offer.icon || offerIcon || fallbackOfferIcon(productSlug, offer.label)}
               fallbackIcon={productIcon}
