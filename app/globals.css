@@ -256,18 +256,22 @@ html {
 .snow-cap-layer {
   position: absolute;
   z-index: 0;
-  inset: 0 0 auto;
-  height: 14px;
+  top: -1px;
+  right: 0;
+  left: 0;
+  height: 0;
   overflow: visible;
   pointer-events: none;
 }
 
 .snow-bank {
   position: absolute;
-  inset: 0 0 auto;
+  top: 0;
+  left: 0;
   display: block;
   width: 100%;
   max-width: none;
+  transform: translateY(-100%);
 }
 
 .products-grid {
