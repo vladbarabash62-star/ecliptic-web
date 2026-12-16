@@ -552,6 +552,8 @@ html {
 }
 
 .offer-row {
+  position: relative;
+  overflow: hidden;
   animation: softReveal 260ms ease-out both;
 }
 
