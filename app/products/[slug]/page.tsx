@@ -6,6 +6,7 @@ import type { CSSProperties } from "react";
 import { getProductBySlug } from "../../../lib/productStore";
 import { withOptimizedProductImages } from "../../../lib/optimizedImages";
 import { products } from "../../../lib/products";
+import SnowCaps from "../../components/SnowCaps";
 import {
   buildProductJsonLd,
   buildProductMetadata,
@@ -157,7 +158,8 @@ export default async function ProductPage({ params }: PageProps) {
 
       <div className="mx-auto w-full max-w-[680px] rounded-3xl border border-white/10 bg-[#0a0d14]/82 p-4 shadow-[0_24px_90px_rgba(0,0,0,0.34)] backdrop-blur-md sm:p-8">
         <div className="mb-8 flex flex-col items-center text-center">
-          <div className="product-icon-stage mb-5 flex h-[132px] w-[132px] items-center justify-center rounded-3xl border border-white/15 bg-[#0f1420] shadow-inner sm:h-[156px] sm:w-[156px]">
+          <div className="product-icon-stage snow-capped mb-5 flex h-[132px] w-[132px] items-center justify-center rounded-3xl border border-white/15 bg-[#0f1420] shadow-inner sm:h-[156px] sm:w-[156px]">
+            <SnowCaps count={1 + (product.slug.length % 3)} seed={product.slug.length} size="small" />
             <img
               src={product.icon}
               alt={product.name}

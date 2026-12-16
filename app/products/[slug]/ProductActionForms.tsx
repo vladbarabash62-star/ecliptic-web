@@ -8,6 +8,7 @@ import type { ProductItem } from "../../../lib/products";
 import { realOfferIcon } from "../../../lib/offerImages";
 import { createOrderCode } from "../../../lib/orderCode";
 import { playBuyHaptic } from "../../components/haptics";
+import SnowCaps from "../../components/SnowCaps";
 
 const TELEGRAM_USERNAME = "Ecliptic_Store_PMR";
 const REQUIRED_FIELDS_MESSAGE = "Заполните все поля.";
@@ -742,9 +743,10 @@ function WorldOfTanksGoldForm({
 
   return (
     <div
-      className="offer-row rounded-2xl border border-amber-300/20 bg-[#0f1420]/90 p-4 transition-all duration-300 hover:border-amber-200/35 hover:bg-[#151b2a]/95"
+      className="offer-row snow-capped rounded-2xl border border-amber-300/20 bg-[#0f1420]/90 p-4 transition-all duration-300 hover:border-amber-200/35 hover:bg-[#151b2a]/95"
       style={{ animationDelay }}
     >
+      <SnowCaps count={3} seed={5} size="row" />
       <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
         <label className="grid">
           <input
@@ -832,9 +834,10 @@ function TikTokCoinsForm({
 
   return (
     <div
-      className="offer-row rounded-2xl border border-pink-300/20 bg-[#0f1420]/90 p-4 transition-all duration-300 hover:border-pink-200/35 hover:bg-[#151b2a]/95"
+      className="offer-row snow-capped rounded-2xl border border-pink-300/20 bg-[#0f1420]/90 p-4 transition-all duration-300 hover:border-pink-200/35 hover:bg-[#151b2a]/95"
       style={{ animationDelay }}
     >
+      <SnowCaps count={2} seed={8} size="row" />
       <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
         <label className="grid">
           <input
@@ -1195,7 +1198,8 @@ export function ProductOffersWithDetails({
       {notice && <OrderNotice message={notice} isVisible={isVisible} />}
       <div className="grid w-full gap-3">
       {fields.length > 0 && (
-        <div className={`grid gap-3 rounded-2xl border border-cyan-300/18 bg-cyan-950/20 p-4 ${fields.length > 1 ? "sm:grid-cols-2" : ""}`}>
+        <div className={`snow-capped grid gap-3 rounded-2xl border border-cyan-300/18 bg-cyan-950/20 p-4 ${fields.length > 1 ? "sm:grid-cols-2" : ""}`}>
+          <SnowCaps count={2 + (fields.length % 2)} seed={fields.length} size="field" />
           {fields.map((field) => (
             <label key={field.id} className="grid gap-2">
               <span className="text-sm font-bold text-white/78">{field.label}</span>
@@ -1297,9 +1301,10 @@ export function ProductOffersWithDetails({
         return (
           <div
             key={`${offer.label}-${index}`}
-            className="offer-row grid w-full grid-cols-[auto_1fr_auto] items-center gap-3 rounded-2xl border border-white/15 bg-[#0f1420]/90 px-3 py-3 transition-all duration-300 hover:border-white/25 hover:bg-[#151b2a]/95"
+            className="offer-row snow-capped grid w-full grid-cols-[auto_1fr_auto] items-center gap-3 rounded-2xl border border-white/15 bg-[#0f1420]/90 px-3 py-3 transition-all duration-300 hover:border-white/25 hover:bg-[#151b2a]/95"
             style={{ animationDelay: `${140 + index * 55}ms` }}
           >
+            <SnowCaps count={(index % 4) + 1} seed={index + productSlug.length} size="row" />
             <OfferIcon
               icon={offer.icon || offerIcon || fallbackOfferIcon(productSlug, offer.label)}
               fallbackIcon={productIcon}

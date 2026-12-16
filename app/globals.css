@@ -218,6 +218,26 @@ html {
   align-items: stretch;
 }
 
+.snow-capped {
+  position: relative;
+}
+
+.snow-cap-layer {
+  position: absolute;
+  z-index: 5;
+  inset: 0 0 auto;
+  height: 13px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.snow-cap {
+  position: absolute;
+  display: block;
+  overflow: visible;
+  filter: drop-shadow(0 1px 1px rgba(195, 228, 244, 0.32));
+}
+
 .products-grid {
   animation: softReveal 260ms ease-out 120ms both;
 }
