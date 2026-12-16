@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { products as fallbackProducts } from "../../lib/products";
+import { getProducts } from "../../lib/productStore";
 import { productShouldBeIndexed, SITE_URL } from "../../lib/seo";
 import { landingPageUrl, seoLandingPages, seoLandingPageShouldBeIndexed } from "../../lib/seoLandingPages";
 
@@ -7,7 +8,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-const SITEMAP_CACHE_TTL_MS = 300_000;
+const SITEMAP_CACHE_TTL_MS = 30_000;
 let sitemapCache: { expiresAt: number; body: string } | null = null;
 let sitemapInFlight: Promise<string> | null = null;
 
@@ -24,10 +25,9 @@ export async function GET() {
   if (!sitemapCache || sitemapCache.expiresAt <= Date.now()) {
     if (!sitemapInFlight) {
       sitemapInFlight = (async () => {
-        // Keep sitemap generation independent from remote state reads. The public
-        // catalog can be customized at runtime, but sitemap requests must remain
-        // cheap and deterministic on the edge.
-        const products = fallbackProducts;
+        // Read the cached public catalog so products created or edited in Admin
+        // are included. Fall back to code-authored products if storage is down.
+        const products = await getProducts({ cached: true }).catch(() => fallbackProducts);
         const siteOrigin = SITE_URL.replace(/\/$/, "");
         const productUrls = products
           .filter(productShouldBeIndexed)
