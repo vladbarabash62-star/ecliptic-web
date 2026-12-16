@@ -179,7 +179,7 @@ function HolidayGarland() {
   return (
     <svg
       aria-hidden="true"
-      className="holiday-garland fixed left-0 top-0 z-30 h-[clamp(84px,11vw,172px)] w-full overflow-visible"
+      className="holiday-garland fixed left-0 top-[-12px] z-30 h-[clamp(64px,5.5vw,82px)] w-full overflow-visible"
       viewBox={`0 0 ${garlandWidth} ${garlandHeight}`}
       preserveAspectRatio="none"
     >
@@ -196,23 +196,18 @@ function HolidayGarland() {
         </linearGradient>
       </defs>
 
-      <path d={`M0 0H${garlandWidth}V26Q1080 13 720 19T0 26Z`} fill="url(#holiday-frost)" />
-      <path d="M0 0H280C222 33 238 65 195 91C161 112 166 145 137 177C113 148 125 120 96 101C69 83 55 123 32 93C17 74 34 42 0 24Z" fill="url(#holiday-frost-edge)" />
-      <path d={`M${garlandWidth} 0H${garlandWidth - 280}C${garlandWidth - 222} 33 ${garlandWidth - 238} 65 ${garlandWidth - 195} 91C${garlandWidth - 161} 112 ${garlandWidth - 166} 145 ${garlandWidth - 137} 177C${garlandWidth - 113} 148 ${garlandWidth - 125} 120 ${garlandWidth - 96} 101C${garlandWidth - 69} 83 ${garlandWidth - 55} 123 ${garlandWidth - 32} 93C${garlandWidth - 17} 74 ${garlandWidth - 34} 42 ${garlandWidth} 24Z`} fill="url(#holiday-frost-edge)" />
-      <path d="M0 18C40 28 58 41 96 42M0 35C48 43 61 61 97 64M1440 18C1400 28 1382 41 1344 42M1440 35C1392 43 1379 61 1343 64" fill="none" stroke="#e8f7ff" strokeOpacity="0.24" strokeWidth="2" />
-
-      <path d={swagPaths} fill="none" stroke="#132319" strokeOpacity="0.8" strokeWidth="14" strokeLinecap="round" />
-      <path d={swagPaths} fill="none" stroke="#2d5736" strokeWidth="8" strokeLinecap="round" />
-      <path d={pineNeedlePaths[0]} fill="none" stroke="#174329" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
-      <path d={pineNeedlePaths[1]} fill="none" stroke="#27613b" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
-      <path d={pineNeedlePaths[2]} fill="none" stroke="#4b8050" strokeOpacity="0.88" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+      <path d={swagPaths} fill="none" stroke="#173522" strokeWidth="4.5" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+      <path d={swagPaths} fill="none" stroke="#3d7848" strokeWidth="2.3" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+      <path d={pineNeedlePaths[0]} fill="none" stroke="#174329" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+      <path d={pineNeedlePaths[1]} fill="none" stroke="#34734a" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+      <path d={pineNeedlePaths[2]} fill="none" stroke="#78a766" strokeOpacity="0.78" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
 
       {bulbs.map((bulb, index) => (
         <g key={`bulb-${index}`} className="holiday-bulb-group" style={{ color: bulb.color, "--bulb-delay": bulb.delay } as CSSProperties}>
           <path d={`M${bulb.x} ${bulb.y - 5}v5`} stroke="#27412c" strokeWidth="1.5" />
           <rect x={bulb.x - 2.4} y={bulb.y - 1.5} width="4.8" height="3.6" rx="1" fill="#27372b" />
-          <circle className="holiday-bulb" cx={bulb.x} cy={bulb.y + 5} r="4.1" fill="currentColor" />
-          <circle cx={bulb.x - 1.1} cy={bulb.y + 3.7} r="1.15" fill="#ffffff" fillOpacity="0.82" />
+          <ellipse className="holiday-bulb" cx={bulb.x} cy={bulb.y + 5} rx="3.5" ry="7" fill="currentColor" />
+          <ellipse cx={bulb.x - 1.1} cy={bulb.y + 2.8} rx="0.8" ry="2" fill="#ffffff" fillOpacity="0.82" />
         </g>
       ))}
     </svg>
