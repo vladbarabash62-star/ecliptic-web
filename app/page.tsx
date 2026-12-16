@@ -40,10 +40,6 @@ export default async function HomePage() {
               className="h-[1.45em] w-[1.45em] object-contain"
             />
           </h1>
-          <p className="mx-auto mt-3 max-w-3xl text-sm leading-6 text-white/65 sm:text-base">
-            Игровые пополнения, цифровые товары и подписки в ПМР и Приднестровье.
-            Steam, Standoff 2, Mobile Legends, Brawl Stars, Telegram Premium и Stars.
-          </p>
         </div>
 
         <div className="home-reveal home-reveal--trust desktop-trust-panel snow-capped mx-auto mb-7 hidden w-full max-w-[680px] items-center justify-center gap-5 rounded-2xl border border-white/10 px-6 py-4 text-[17px] font-bold uppercase shadow-[0_18px_70px_rgba(14,165,233,0.14)] md:flex">
