@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type CSSProperties } from "react";
+import { useEffect, useRef } from "react";
 
 type SnowLayerProps = { layer: "behind" | "in-front" };
 
@@ -133,79 +133,11 @@ function SnowLayer({ layer }: SnowLayerProps) {
   return <canvas ref={canvasRef} aria-hidden="true" className={`winter-snow-canvas winter-snow-${layer}`} />;
 }
 
-const garlandWidth = 1440;
-const swagWidth = 360;
-const garlandHeight = 100;
-
-function garlandY(x: number) {
-  const progress = (x % swagWidth) / swagWidth;
-  return 8 + 2 * 38 * progress * (1 - progress);
-}
-
-const swagPaths = Array.from({ length: garlandWidth / swagWidth }, (_, index) => {
-  const start = index * swagWidth;
-  return `M ${start} 8 Q ${start + swagWidth / 2} 46 ${start + swagWidth} 8`;
-}).join(" ");
-
-const pineNeedlePaths = [0, 1].map((shade) => {
-  const paths: string[] = [];
-  for (let x = 12 + shade * 12; x <= garlandWidth; x += 24) {
-    const y = garlandY(x);
-    const length = 18 + Math.round((Math.sin(x * 0.071 + shade * 1.8) + 1) * 8);
-    paths.push(
-      `M${x - 2} ${y} C${x - 1} ${y + length * 0.3} ${x - 3} ${y + length * 0.72} ${x - 1} ${y + length}`,
-      `M${x + 2} ${y} C${x + 1} ${y + length * 0.3} ${x + 3} ${y + length * 0.72} ${x + 1} ${y + length}`,
-      `M${x - 1} ${y + length * 0.3} Q${x - 7} ${y + length * 0.38} ${x - 10} ${y + length * 0.54}`,
-      `M${x + 1} ${y + length * 0.3} Q${x + 7} ${y + length * 0.38} ${x + 10} ${y + length * 0.54}`,
-      `M${x - 2} ${y + length * 0.62} Q${x - 7} ${y + length * 0.69} ${x - 9} ${y + length * 0.83}`,
-      `M${x + 2} ${y + length * 0.62} Q${x + 7} ${y + length * 0.69} ${x + 9} ${y + length * 0.83}`,
-    );
-  }
-  return paths.join(" ");
-});
-
-const bulbColors = ["#ff6b6b", "#ffd166", "#7ddf92", "#78d8ff", "#ff91d1"];
-const bulbs = Array.from({ length: Math.ceil(garlandWidth / 50) }, (_, index) => {
-  const x = 18 + index * 50;
-  return {
-    x,
-    y: garlandY(x) + 6,
-    color: bulbColors[index % bulbColors.length],
-    delay: `${-((index * 0.37) % 3.8)}s`,
-  };
-});
-
-function HolidayGarland() {
-  return (
-    <svg
-      aria-hidden="true"
-      className="holiday-garland fixed left-0 top-[-7px] z-30 h-[clamp(44px,4vw,58px)] w-full overflow-visible"
-      viewBox={`0 0 ${garlandWidth} ${garlandHeight}`}
-      preserveAspectRatio="none"
-    >
-      <path d={swagPaths} fill="none" stroke="#173522" strokeWidth="4.5" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-      <path d={swagPaths} fill="none" stroke="#3d7848" strokeWidth="2.3" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-      <path d={pineNeedlePaths[0]} fill="none" stroke="#174329" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
-      <path d={pineNeedlePaths[1]} fill="none" stroke="#438455" strokeOpacity="0.68" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
-
-      {bulbs.map((bulb, index) => (
-        <g key={`bulb-${index}`} className="holiday-bulb-group" style={{ color: bulb.color, "--bulb-delay": bulb.delay } as CSSProperties}>
-          <path d={`M${bulb.x} ${bulb.y - 5}v5`} stroke="#27412c" strokeWidth="1.5" />
-          <rect x={bulb.x - 2.4} y={bulb.y - 1.5} width="4.8" height="3.6" rx="1" fill="#27372b" />
-          <path className="holiday-bulb" d={`M${bulb.x} ${bulb.y - 1} C${bulb.x - 2.5} ${bulb.y + 1} ${bulb.x - 4.6} ${bulb.y + 4} ${bulb.x - 4.3} ${bulb.y + 7} C${bulb.x - 4} ${bulb.y + 12} ${bulb.x - 2} ${bulb.y + 14} ${bulb.x} ${bulb.y + 14} C${bulb.x + 2} ${bulb.y + 14} ${bulb.x + 4} ${bulb.y + 12} ${bulb.x + 4.3} ${bulb.y + 7} C${bulb.x + 4.6} ${bulb.y + 4} ${bulb.x + 2.5} ${bulb.y + 1} ${bulb.x} ${bulb.y - 1}Z`} fill="currentColor" />
-          <path d={`M${bulb.x - 1} ${bulb.y + 3} Q${bulb.x - 2.3} ${bulb.y + 6} ${bulb.x - 1.7} ${bulb.y + 8}`} fill="none" stroke="#ffffff" strokeOpacity="0.82" strokeWidth="1.2" strokeLinecap="round" />
-        </g>
-      ))}
-    </svg>
-  );
-}
-
 export default function WinterAtmosphere() {
   return (
     <>
       <SnowLayer layer="behind" />
       <SnowLayer layer="in-front" />
-      <HolidayGarland />
     </>
   );
 }

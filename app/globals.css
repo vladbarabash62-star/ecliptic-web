@@ -218,42 +218,6 @@ html {
   align-items: stretch;
 }
 
-.product-card::after,
-.offer-row::after {
-  position: absolute;
-  top: 0;
-  right: 5%;
-  left: 5%;
-  height: 12px;
-  background:
-    radial-gradient(ellipse 54px 10px at var(--snow-left, 10%) 0, rgba(236, 247, 255, 0.32) 0 24%, rgba(220, 239, 251, 0.15) 62%, transparent 100%),
-    radial-gradient(ellipse 64px 9px at var(--snow-mid, 50%) 0, rgba(236, 247, 255, 0.24) 0 22%, rgba(220, 239, 251, 0.12) 60%, transparent 100%),
-    radial-gradient(ellipse 50px 10px at var(--snow-right, 90%) 0, rgba(236, 247, 255, 0.3) 0 24%, rgba(220, 239, 251, 0.14) 62%, transparent 100%);
-  content: "";
-  pointer-events: none;
-}
-
-.product-card:nth-child(3n + 1),
-.offer-row:nth-child(3n + 1) {
-  --snow-left: 18%;
-  --snow-mid: 48%;
-  --snow-right: 88%;
-}
-
-.product-card:nth-child(3n + 2),
-.offer-row:nth-child(3n + 2) {
-  --snow-left: 10%;
-  --snow-mid: 67%;
-  --snow-right: 94%;
-}
-
-.product-card:nth-child(3n),
-.offer-row:nth-child(3n) {
-  --snow-left: 26%;
-  --snow-mid: 55%;
-  --snow-right: 82%;
-}
-
 .products-grid {
   animation: softReveal 260ms ease-out 120ms both;
 }
@@ -299,18 +263,6 @@ html {
   overflow: hidden;
   border-color: rgba(103, 232, 249, 0.58);
   animation: giveawayBorderGlow 3.2s ease-in-out infinite;
-}
-
-.giveaway-cta::before {
-  position: absolute;
-  top: 0;
-  right: 12%;
-  left: 12%;
-  height: 5px;
-  border-radius: 0 0 50% 50%;
-  background: radial-gradient(ellipse at 12% 0, rgba(238, 249, 255, 0.48), transparent 70%), radial-gradient(ellipse at 88% 0, rgba(238, 249, 255, 0.38), transparent 70%);
-  content: "";
-  pointer-events: none;
 }
 
 .giveaway-cta::after {
@@ -669,44 +621,6 @@ main {
 .winter-snow-in-front {
   z-index: 15;
   opacity: 0.88;
-}
-
-.holiday-garland {
-  pointer-events: none;
-  overflow: visible;
-}
-
-.holiday-bulb {
-  opacity: 0.5;
-  filter: saturate(0.76) brightness(0.62);
-  animation: holidayBulbGlow 2.8s ease-in-out infinite;
-  animation-delay: var(--bulb-delay, 0s);
-  transform-box: fill-box;
-  transform-origin: center;
-}
-
-@keyframes holidayBulbGlow {
-  0%,
-  100% {
-    opacity: 0.52;
-    filter: saturate(0.72) brightness(0.62) drop-shadow(0 0 0 currentColor);
-  }
-  44% {
-    opacity: 1;
-    filter: saturate(1.12) brightness(1.16) drop-shadow(0 0 5px currentColor);
-  }
-  63% {
-    opacity: 0.92;
-    filter: saturate(1.02) brightness(1.04) drop-shadow(0 0 3px currentColor);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .holiday-bulb {
-    animation: none;
-    opacity: 0.72;
-    filter: saturate(0.86) brightness(0.82);
-  }
 }
 
 .is-telegram-webapp .contact-float {
