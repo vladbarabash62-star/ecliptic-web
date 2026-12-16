@@ -1,4 +1,4 @@
-﻿import { ADMIN_SESSION_COOKIE, getAdminSessionSecret, getAdminSessionValue, safeEqual } from "../../lib/security";
+import { ADMIN_SESSION_COOKIE, getAdminSessionSecret, getAdminSessionValue, safeEqual } from "../../lib/security";
 import { EXCLUDED_ANALYTICS_VISITOR_IDS } from "../../lib/analyticsExclusions";
 
 // Keep the admin route dynamic so analytics controls always use the current API state.
@@ -598,15 +598,15 @@ const ADMIN_HTML = `<!doctype html>
     function eventPageUrl(event) {
       var raw = String(event.url || event.path || '/');
       try {
-        return new URL(raw, 'https://ecliptic.website').toString();
+        return new URL(raw, 'https://www.ecliptic.website').toString();
       } catch (error) {
-        return 'https://ecliptic.website/';
+        return 'https://www.ecliptic.website/';
       }
     }
     function compactEventUrl(value) {
       var raw = String(value || '');
       try {
-        var parsed = new URL(raw, 'https://ecliptic.website');
+        var parsed = new URL(raw, 'https://www.ecliptic.website');
         if (parsed.hostname === 'ecliptic.website') return parsed.pathname + (parsed.hash || '');
         var compact = parsed.hostname + parsed.pathname;
         return compact.length > 72 ? compact.slice(0, 69) + '...' : compact;
@@ -1493,7 +1493,7 @@ const ADMIN_HTML = `<!doctype html>
         $('referralDetails').innerHTML = 'Выберите пользователя слева.';
         return;
       }
-      var link = 'https://ecliptic.website/?use=' + encodeURIComponent(user.referralCode || '');
+      var link = 'https://www.ecliptic.website/?use=' + encodeURIComponent(user.referralCode || '');
       var orders = (user.orders || []).map(function(order) {
         return '<div class="row"><div><strong>' + esc(productNameBySlug(order.productSlug) || order.productSlug || 'Товар') + '</strong><div class="row-meta">' + esc(order.offer || '') + ' · ' + esc(formatAdminDate(order.createdAt)) + '</div></div><strong>' + (Number(order.priceRub) > 0 ? Number(order.priceRub) + ' р' : '-') + '</strong></div>';
       }).join('') || '<p class="muted">Заказов пока нет.</p>';

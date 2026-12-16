@@ -1,6 +1,6 @@
 import { products, type Product, type ProductOffer } from "./products";
 
-const LANDING_SITE_URL = "https://ecliptic.website";
+const LANDING_SITE_URL = "https://www.ecliptic.website";
 
 export type SeoLandingPage = {
   slug: string;
@@ -562,6 +562,11 @@ const manualProductSlugs = new Set(
   manualSeoLandingPages.flatMap((page) => (page.productSlug ? [page.productSlug] : []))
 );
 
+const indexableLandingSlugs = new Set([
+  "donat-pmr",
+  "podpiski-pmr",
+]);
+
 const catalogSeoLandingPages = products
   .filter((product) => !manualProductSlugs.has(product.slug))
   .map(buildProductLandingPage);
@@ -570,6 +575,10 @@ export const seoLandingPages: SeoLandingPage[] = [
   ...manualSeoLandingPages,
   ...catalogSeoLandingPages,
 ];
+
+export function seoLandingPageShouldBeIndexed(slug: string) {
+  return indexableLandingSlugs.has(slug);
+}
 
 export function landingPageUrl(slug: string) {
   return `${LANDING_SITE_URL}/search/${slug}`;

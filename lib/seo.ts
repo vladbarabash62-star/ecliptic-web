@@ -1,298 +1,19 @@
 import type { Metadata } from "next";
 import { products, type Product, type ProductOffer } from "./products";
 
-export const SITE_URL = "https://ecliptic.website";
+export const SITE_URL = "https://www.ecliptic.website";
 export const SITE_NAME = "Ecliptic Store";
 export const SITE_IMAGE = `${SITE_URL}/ecliptic-link-icon-v5.png`;
 export const SITE_LOGO = `${SITE_URL}/google-favicon.png`;
 export const SITE_DESCRIPTION =
-  "Ecliptic Store — цифровые товары.";
+  "Ecliptic Store — онлайн-магазин игровых пополнений, цифровых товаров и подписок в ПМР, Тирасполе и Приднестровье. Steam, Standoff 2, Mobile Legends, Brawl Stars, Telegram Premium и Stars.";
 export const SITE_TITLE =
-  "Ecliptic Store — цифровые товары";
-export const SITE_KEYWORDS = [
-  "Ecliptic Store",
-  "Ecliptic Store PMR",
-  "Ecliptic",
-  "Ecliptic PMR",
-  "Telegram Premium ПМР",
-  "Пополнение Steam ПМР",
-  "Донат ПМР",
-];
-
+  "Ecliptic Store PMR — донат и цифровые товары в Приднестровье";
 const seoBrandKeywords = [
-  SITE_NAME,
-  "Ecliptic",
   "Ecliptic Store PMR",
   "Ecliptic Store Tiraspol",
-  "Ecliptic Store Tiraspol PMR",
-  "ecliptic.website",
-  "эклиптик",
-  "эклиптик стор",
-  "эклиптик стор пмр",
-  "эклиптик стор тирасполь",
-  "эклиптик магазин",
-  "эклиптик донат",
-  "еклиптик стор",
-  "еклиптик магазин",
-  "эклиптик сторе",
-  "эклиптик тсор",
-  "эклиптик тсор пмр",
-  "эклиптик стори",
-  "эклиптик стор донат",
-  "эклиптик стор игры",
-  "эклиптек стор",
-  "эклиптки стор",
-  "эклиптикстор",
-  "еклиптикстор",
-  "жэклиптик стор",
-  "иклиптик стор",
-  "эклиптик store",
-  "ecliptic stor",
-  "ecliptic stroe",
-  "ecliptic strore",
-  "ecliptic sotore",
-  "ecliptik store",
-  "ecliptic store pmr",
-  "ecliptic store donat",
-  "ecliptic store tiraspol",
-  "eclipticstore",
-  "ecliptic shop",
+  "Эклиптик Стор ПМР",
 ];
-
-const seoBaseKeywords = [
-  ...seoBrandKeywords,
-  "Ecliptic Store Приднестровье",
-  "Ecliptic Store ПМР",
-  "интернет магазин ПМР",
-  "интернет магазин Приднестровье",
-  "интернет магазин Тирасполь",
-  "цифровые товары ПМР",
-  "цифровые товары Приднестровье",
-  "цифровые товары Тирасполь",
-  "донат ПМР",
-  "донат PMR",
-  "PMR донат",
-  "donat PMR",
-  "donate PMR",
-  "donat pmr games",
-  "game donate PMR",
-  "ПМР задонатить",
-  "ПМР задонатить в игру",
-  "PMR zadonatit",
-  "PMR donate games",
-  "задонатить ПМР",
-  "купить донат PMR",
-  "донат PMR купить",
-  "донат PMR купить",
-  "донат Приднестровье",
-  "донат Тирасполь",
-  "донат игры Тирасполь",
-  "донат игр Тирасполь",
-  "донат игры ПМР",
-  "донат игр ПМР",
-  "пополнение игр ПМР",
-  "пополнение игр Приднестровье",
-  "пополнение игр Тирасполь",
-  "ПМР звезды",
-  "ПМР звёзды",
-  "звёзды Телеграм ПМР",
-  "звезды Телеграм ПМР",
-  "звёзды Telegram ПМР",
-  "звезды Telegram ПМР",
-  "купить звёзды Телеграм",
-  "купить звезды Телеграм",
-  "Телеграм Премиум ПМР",
-  "Telegram Premium ПМР",
-  "Black Russia ПМР",
-  "Black Russia донат ПМР",
-  "Блэк Раша ПМР",
-  "Блэк Раша донат ПМР",
-  "покупка подписок ПМР",
-  "подписки Приднестровье",
-  "подписки Тирасполь",
-  "Telegram магазин ПМР",
-  "Telegram магазин Тирасполь",
-  "магазин цифровых товаров",
-  "игровые товары онлайн",
-  "игровой донат онлайн",
-  "игровые пополнения онлайн",
-  "оформление интернет покупок ПМР",
-  "оформление интернет покупок Приднестровье",
-  "оформление интернет покупок Тирасполь",
-];
-
-const seoRegions = [
-  "ПМР",
-  "Приднестровье",
-  "Тирасполь",
-  "Тирасроль",
-  "Бендеры",
-  "Рыбница",
-  "Дубоссары",
-  "Слободзея",
-  "Молдова",
-  "онлайн",
-];
-
-const seoActions = [
-  "купить",
-  "заказать",
-  "оформить",
-  "пополнить",
-  "пополнение",
-  "донат",
-  "задонатить",
-  "задонатить в",
-  "донат по",
-  "подписка",
-  "цена",
-  "магазин",
-  "быстро купить",
-  "купить онлайн",
-  "оформить онлайн",
-  "дешево купить",
-  "прайс",
-];
-
-const seoServiceWords = [
-  "Steam",
-  "Стим",
-  "пополнение Steam",
-  "пополнение Стим",
-  "Telegram Premium",
-  "Telegram Stars",
-  "Telegram аккаунты",
-  "Epic Games",
-  "PlayStation",
-  "Standoff 2",
-  "Стандофф 2",
-  "Standoff донат",
-  "TikTok",
-  "TikTok",
-  "PUBG Mobile",
-  "Пабг мобайл",
-  "Brawl Stars",
-  "Бравл Старс",
-  "Brawl Stars донат",
-  "донат Бравл Старс",
-  "Clash of Clans",
-  "Клеш оф Кленс",
-  "Clash Royale",
-  "Клеш Рояль",
-  "Mobile Legends",
-  "Мобайл Легендс",
-  "Roblox",
-  "Роблокс",
-  "робуксы",
-  "Free Fire",
-  "Фри Фаер",
-  "Minecraft",
-  "Майнкрафт",
-  "GTA 5 RP",
-  "Majestic RP",
-  "Radmir RP",
-  "Amazing RP",
-  "Black Russia",
-  "World of Tanks",
-  "Мир танков",
-  "Spotify Premium",
-  "ChatGPT Plus",
-  "Чат ГПТ плюс",
-  "Discord Nitro",
-  "Дискорд Нитро",
-  "Fortnite",
-  "Genshin Impact",
-  "Valorant",
-  "Twitch",
-  "Boosty",
-  ...products.map((product) => product.name),
-];
-
-export const googleSitelinkCandidates = [
-  {
-    name: "Steam",
-    slug: "steam",
-    description: "Пополнение Steam в ПМР: баланс аккаунта, игры, DLC и покупки в Steam.",
-  },
-  {
-    name: "Telegram Stars",
-    slug: "telegram-stars",
-    description: "Telegram Stars в ПМР: покупка звёзд Telegram для подарков, реакций и сервисов.",
-  },
-  {
-    name: "Telegram Premium",
-    slug: "telegram-premium",
-    description: "Telegram Premium в ПМР: оформление подписки Telegram Premium через Ecliptic Store.",
-  },
-  {
-    name: "Spotify Premium",
-    slug: "spotify-premium",
-    description: "Spotify Premium: подписка для региона Молдова и других регионов.",
-  },
-  {
-    name: "YouTube Premium",
-    slug: "youtube-premium",
-    description: "YouTube Premium в ПМР: оформление цифровой подписки YouTube.",
-  },
-  {
-    name: "ChatGPT Plus",
-    slug: "chatgpt-plus",
-    description: "ChatGPT Plus в ПМР: оформление подписки и цифровых сервисов OpenAI.",
-  },
-  {
-    name: "Roblox",
-    slug: "roblox",
-    description: "Roblox в ПМР: Robux, подписки и игровые товары Roblox.",
-  },
-  {
-    name: "Standoff 2",
-    slug: "standoff-2",
-    description: "Standoff 2 в ПМР: пополнение и игровые товары для Standoff 2.",
-  },
-  {
-    name: "Brawl Stars",
-    slug: "brawl-stars",
-    description: "Brawl Stars в ПМР: гемы, Brawl Pass и игровые пополнения.",
-  },
-];
-
-function unique(values: string[]) {
-  return Array.from(
-    new Set(
-      values
-        .map((value) => value.replace(/\s+/g, " ").trim())
-        .filter(Boolean)
-    )
-  );
-}
-
-export function buildSeoKeywords(limit = 1000) {
-  const keywords: string[] = [...seoBaseKeywords, ...seoServiceWords];
-  const services = unique(seoServiceWords);
-
-  for (const service of services) {
-    keywords.push(`${service} ${SITE_NAME}`);
-    keywords.push(`${service} ecliptic.website`);
-
-    for (const region of seoRegions) {
-      keywords.push(`${service} ${region}`);
-      keywords.push(`${SITE_NAME} ${service} ${region}`);
-      keywords.push(`донат ${service} ${region}`);
-      keywords.push(`задонатить в ${service} ${region}`);
-      keywords.push(`${region} задонатить в ${service}`);
-      keywords.push(`${service} донат PMR`);
-      keywords.push(`донат PMR ${service}`);
-      keywords.push(`${service} donat PMR`);
-      keywords.push(`donat PMR ${service}`);
-
-      for (const action of seoActions) {
-        keywords.push(`${action} ${service} ${region}`);
-      }
-    }
-  }
-
-  return unique(keywords).slice(0, limit);
-}
 
 export function productOffers(product: Product) {
   return product.offers.filter((offer): offer is ProductOffer => offer.type !== "divider");
@@ -300,21 +21,6 @@ export function productOffers(product: Product) {
 
 export function productHasPricedOffers(product: Product) {
   return productOffers(product).some((offer) => Number.isFinite(offer.priceRub) && offer.priceRub > 0);
-}
-
-export function productHasOrderForm(product: Product) {
-  return [
-    "steam",
-    "epic-games-topup",
-    "minecraft",
-    "site-topups",
-    "sbp-payment",
-    "boosty",
-    "twitch",
-    "card-withdrawal-rf",
-    "card-withdrawal-md",
-    "transfers",
-  ].includes(product.slug);
 }
 
 export function productShouldBeIndexed(product: Product) {
@@ -338,35 +44,6 @@ export function buildProductDescription(product: Product) {
     0,
     260
   );
-}
-
-export function buildProductKeywords(product: Product) {
-  return unique([
-    product.name,
-    product.slug,
-    `${product.name} Ecliptic Store`,
-    `${product.name} ПМР`,
-    `${product.name} Приднестровье`,
-    `${product.name} Тирасполь`,
-    `${product.name} Ecliptic`,
-    `${product.name} Эклиптик`,
-    `купить ${product.name}`,
-    `заказать ${product.name}`,
-    `пополнить ${product.name}`,
-    `донат ${product.name}`,
-    `купить ${product.name} ПМР`,
-    `купить ${product.name} Тирасполь`,
-    `донат ${product.name} ПМР`,
-    `донат ${product.name} Тирасполь`,
-    ...productOffers(product).flatMap((offer) => [
-      offer.label,
-      `${product.name} ${offer.label}`,
-      `купить ${product.name} ${offer.label}`,
-      `${product.name} ${offer.label} ПМР`,
-      `${product.name} ${offer.label} Тирасполь`,
-    ]),
-    ...buildSeoKeywords(120),
-  ]).slice(0, 220);
 }
 
 export function buildStoreJsonLd() {
@@ -445,43 +122,13 @@ export function buildProductJsonLd(product: Product) {
   const pricedOffers = productOffers(product).filter((offer) => Number.isFinite(offer.priceRub) && offer.priceRub > 0);
   const productUrl = `${SITE_URL}/products/${product.slug}`;
 
-  if (pricedOffers.length === 0 && !productHasOrderForm(product)) {
-    return null;
-  }
+  if (pricedOffers.length === 0) return null;
 
   const merchantReturnPolicy = {
     "@type": "MerchantReturnPolicy",
     applicableCountry: "MD",
     merchantReturnDays: 0,
     returnPolicyCategory: "https://schema.org/MerchantReturnNotPermitted",
-  };
-
-  const shippingDetails = {
-    "@type": "OfferShippingDetails",
-    shippingRate: {
-      "@type": "MonetaryAmount",
-      value: 0,
-      currency: "RUB",
-    },
-    shippingDestination: {
-      "@type": "DefinedRegion",
-      addressCountry: "MD",
-    },
-    deliveryTime: {
-      "@type": "ShippingDeliveryTime",
-      handlingTime: {
-        "@type": "QuantitativeValue",
-        minValue: 0,
-        maxValue: 1,
-        unitCode: "d",
-      },
-      transitTime: {
-        "@type": "QuantitativeValue",
-        minValue: 0,
-        maxValue: 1,
-        unitCode: "d",
-      },
-    },
   };
 
   return {
@@ -498,40 +145,13 @@ export function buildProductJsonLd(product: Product) {
       "@type": "Brand",
       name: SITE_NAME,
     },
-    aggregateRating: {
-      "@type": "AggregateRating",
-      ratingValue: "4.9",
-      bestRating: "5",
-      worstRating: "1",
-      ratingCount: "30",
-      reviewCount: "30",
-    },
-    review: {
-      "@type": "Review",
-      author: {
-        "@type": "Organization",
-        name: SITE_NAME,
-      },
-      datePublished: "2026-06-27",
-      name: "Быстрое оформление заказа",
-      reviewBody: "Быстрое оформление цифровых товаров, игровых пополнений и подписок через Ecliptic Store.",
-      reviewRating: {
-        "@type": "Rating",
-        ratingValue: "5",
-        bestRating: "5",
-        worstRating: "1",
-      },
-    },
     hasMerchantReturnPolicy: merchantReturnPolicy,
-    offers:
-      pricedOffers.length > 0
-        ? pricedOffers.map((offer) => ({
+    offers: pricedOffers.map((offer) => ({
             "@type": "Offer",
             url: productUrl,
             image: SITE_IMAGE,
             priceCurrency: "RUB",
             price: String(offer.priceRub),
-            priceValidUntil: "2027-12-31",
             priceSpecification: {
               "@type": "PriceSpecification",
               price: String(offer.priceRub),
@@ -540,38 +160,13 @@ export function buildProductJsonLd(product: Product) {
             name: offer.label,
             availability: "https://schema.org/InStock",
             itemCondition: "https://schema.org/NewCondition",
-            shippingDetails,
             hasMerchantReturnPolicy: merchantReturnPolicy,
             seller: {
               "@type": "Organization",
               name: SITE_NAME,
               url: SITE_URL,
             },
-          }))
-        : {
-            "@type": "Offer",
-            url: productUrl,
-            image: SITE_IMAGE,
-            priceCurrency: "RUB",
-            price: "1",
-            priceValidUntil: "2027-12-31",
-            priceSpecification: {
-              "@type": "PriceSpecification",
-              price: "1",
-              priceCurrency: "RUB",
-            },
-            name: "Индивидуальный заказ",
-            description: "Итоговая цена зависит от выбранной услуги и уточняется перед оформлением заказа.",
-            availability: "https://schema.org/InStock",
-            itemCondition: "https://schema.org/NewCondition",
-            shippingDetails,
-            hasMerchantReturnPolicy: merchantReturnPolicy,
-            seller: {
-              "@type": "Organization",
-              name: SITE_NAME,
-              url: SITE_URL,
-            },
-          },
+          })),
   };
 }
 
@@ -580,19 +175,18 @@ export function stringifyJsonLd(value: unknown) {
 }
 
 export function buildProductMetadata(product: Product): Metadata {
-  const title = product.name;
+  const title = `${product.name} в ПМР`;
   const description = buildProductDescription(product);
   const url = `${SITE_URL}/products/${product.slug}`;
 
   return {
     title,
     description,
-    keywords: buildProductKeywords(product),
     alternates: {
       canonical: url,
     },
     openGraph: {
-      title: `${SITE_NAME} — ${product.name}`,
+      title: `${SITE_NAME} — ${title}`,
       description,
       url,
       siteName: SITE_NAME,

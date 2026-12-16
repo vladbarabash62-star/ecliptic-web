@@ -307,7 +307,7 @@ export async function addCustomerOrder(user: CustomerUser, input: Partial<Custom
   return order;
 }
 
-export async function getCustomerReferralInfo(userIdValue: string, siteUrl = "https://ecliptic.website") {
+export async function getCustomerReferralInfo(userIdValue: string, siteUrl = "https://www.ecliptic.website") {
   const store = await readCustomerStore();
   if (syncReferralCompletions(store)) await writeCustomerStore(store);
   const user = store.users[userIdValue];

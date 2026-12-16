@@ -47,7 +47,7 @@ async function adminDataBackup() {
     generatedAt: new Date().toISOString(),
     site: {
       name: "Ecliptic Store",
-      url: "https://ecliptic.website",
+      url: "https://www.ecliptic.website",
       sourceArchiveUrl: SOURCE_ARCHIVE_URL,
     },
     settings,
@@ -293,7 +293,7 @@ export async function GET(request: Request) {
       kind: "ecliptic-telegram-bot-settings-backup",
       version: 1,
       generatedAt: new Date().toISOString(),
-      site: "https://ecliptic.website",
+      site: "https://www.ecliptic.website",
       bot: {
         managerUsername: "ecliptic_store_pmr",
         managerChatId: managerChatId || null,

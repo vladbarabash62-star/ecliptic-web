@@ -88,7 +88,7 @@ async function sendTelegramMessage(
           [
             {
               text: buttonText,
-              url: `https://ecliptic.website/api/auth/telegram/complete?token=${encodeURIComponent(loginToken)}`,
+              url: `https://www.ecliptic.website/api/auth/telegram/complete?token=${encodeURIComponent(loginToken)}`,
             },
           ],
         ],
@@ -104,7 +104,7 @@ async function sendWelcomeMessage(chatId: number, token: string) {
     "Здравствуйте! Добро пожаловать в Ecliptic Store.",
     "",
     "У нас можно посмотреть цифровые товары, игровые пополнения, подписки и Telegram Stars. Ассортимент и актуальные цены доступны на сайте:",
-    "https://ecliptic.website",
+    "https://www.ecliptic.website",
   ].join("\n");
   const response = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
     method: "POST",
@@ -117,7 +117,7 @@ async function sendWelcomeMessage(chatId: number, token: string) {
           [
             {
               text: "Открыть сайт",
-              url: "https://ecliptic.website",
+              url: "https://www.ecliptic.website",
             },
           ],
         ],
@@ -181,8 +181,8 @@ async function sendManagerMenu(
           [{
             text: "Войти в аккаунт",
             url: loginSaved
-              ? `https://ecliptic.website/api/auth/telegram/complete?token=${encodeURIComponent(loginToken)}`
-              : "https://ecliptic.website",
+              ? `https://www.ecliptic.website/api/auth/telegram/complete?token=${encodeURIComponent(loginToken)}`
+              : "https://www.ecliptic.website",
           }],
           [{ text: "Аккаунты", callback_data: "edit_account_notice" }],
         ],

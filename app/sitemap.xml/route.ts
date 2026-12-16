@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { products as fallbackProducts } from "../../lib/products";
 import { productShouldBeIndexed, SITE_URL } from "../../lib/seo";
-import { landingPageUrl, seoLandingPages } from "../../lib/seoLandingPages";
+import { landingPageUrl, seoLandingPages, seoLandingPageShouldBeIndexed } from "../../lib/seoLandingPages";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -38,7 +38,9 @@ export async function GET() {
         const urls = Array.from(new Set([
           `${siteOrigin}/`,
           ...productUrls,
-          ...seoLandingPages.map((page) => landingPageUrl(page.slug)),
+          ...seoLandingPages
+            .filter((page) => seoLandingPageShouldBeIndexed(page.slug))
+            .map((page) => landingPageUrl(page.slug)),
           `${siteOrigin}/policy`,
           `${siteOrigin}/terms`,
           `${siteOrigin}/refund`,

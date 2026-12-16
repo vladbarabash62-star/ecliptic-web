@@ -175,6 +175,10 @@ export default async function ProductPage({ params }: PageProps) {
           <h1 className="text-3xl font-bold text-white sm:text-4xl">
             {product.name}
           </h1>
+          <p className="mt-3 max-w-xl text-sm leading-6 text-white/65 sm:text-base">
+            Выберите доступный вариант и цену ниже, затем отправьте заказ через Telegram.
+            Оформление доступно онлайн для покупателей из ПМР и Приднестровья.
+          </p>
         </div>
 
         <section className="w-full">

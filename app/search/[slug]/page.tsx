@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getProductBySlug } from "../../../lib/productStore";
-import { landingPageUrl, seoLandingPages, type SeoLandingPage } from "../../../lib/seoLandingPages";
+import { landingPageUrl, seoLandingPages, seoLandingPageShouldBeIndexed, type SeoLandingPage } from "../../../lib/seoLandingPages";
 import { SITE_NAME, SITE_URL, stringifyJsonLd } from "../../../lib/seo";
 
 type SearchLandingPageProps = {
@@ -15,75 +15,23 @@ function findLandingPage(slug: string) {
 
 function buildSearchPageJsonLd(page: SeoLandingPage) {
   const url = landingPageUrl(page.slug);
-  const mainService = page.services[0] || page.h1;
-
-  return [
-    {
-      "@context": "https://schema.org",
-      "@type": "WebPage",
-      name: page.h1,
-      url,
-      description: page.description,
-      inLanguage: "ru",
-      isPartOf: {
-        "@type": "WebSite",
-        name: SITE_NAME,
-        url: SITE_URL,
-      },
-      about: page.services.map((service) => ({
-        "@type": "Thing",
-        name: service,
-      })),
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    name: page.h1,
+    url,
+    description: page.description,
+    inLanguage: "ru",
+    isPartOf: {
+      "@type": "WebSite",
+      name: SITE_NAME,
+      url: SITE_URL,
     },
-    {
-      "@context": "https://schema.org",
-      "@type": "BreadcrumbList",
-      itemListElement: [
-        {
-          "@type": "ListItem",
-          position: 1,
-          name: SITE_NAME,
-          item: SITE_URL,
-        },
-        {
-          "@type": "ListItem",
-          position: 2,
-          name: page.h1,
-          item: url,
-        },
-      ],
-    },
-    {
-      "@context": "https://schema.org",
-      "@type": "FAQPage",
-      mainEntity: [
-        {
-          "@type": "Question",
-          name: `Можно ли оформить ${mainService} в ПМР через Ecliptic Store?`,
-          acceptedAnswer: {
-            "@type": "Answer",
-            text: `Да. В Ecliptic Store можно оформить ${mainService}, игровые пополнения, Telegram Stars, Telegram Premium и другие цифровые товары для ПМР и Приднестровья.`,
-          },
-        },
-        {
-          "@type": "Question",
-          name: "Как оформить заказ?",
-          acceptedAnswer: {
-            "@type": "Answer",
-            text: "Выберите нужный товар на сайте, нажмите кнопку покупки и отправьте заявку менеджеру Ecliptic Store в Telegram.",
-          },
-        },
-        {
-          "@type": "Question",
-          name: "Работает ли Ecliptic Store для Тирасполя и всего ПМР?",
-          acceptedAnswer: {
-            "@type": "Answer",
-            text: "Да. Ecliptic Store работает онлайн для покупателей из Тирасполя, Бендер, Рыбницы и других городов ПМР.",
-          },
-        },
-      ],
-    },
-  ];
+    about: page.services.map((service) => ({
+      "@type": "Thing",
+      name: service,
+    })),
+  };
 }
 
 export async function generateStaticParams() {
@@ -102,7 +50,6 @@ export async function generateMetadata({ params }: SearchLandingPageProps): Prom
   return {
     title,
     description: page.description,
-    keywords: [...page.phrases, ...page.services, SITE_NAME],
     alternates: {
       canonical,
     },
@@ -115,7 +62,7 @@ export async function generateMetadata({ params }: SearchLandingPageProps): Prom
       type: "website",
     },
     robots: {
-      index: true,
+      index: seoLandingPageShouldBeIndexed(page.slug),
       follow: true,
     },
   };
@@ -148,18 +95,15 @@ export default async function SearchLandingPage({ params }: SearchLandingPagePro
 
         <div className="mt-8 grid gap-4 md:grid-cols-[1.1fr_0.9fr]">
           <div className="rounded-2xl border border-white/10 bg-white/[0.045] p-5">
-            <h2 className="text-xl font-black">Популярные запросы</h2>
-            <div className="mt-4 flex flex-wrap gap-2">
-              {page.phrases.map((phrase) => (
-                <span key={phrase} className="rounded-full border border-white/10 bg-black/25 px-3 py-1.5 text-sm text-white/75">
-                  {phrase}
-                </span>
-              ))}
-            </div>
+            <h2 className="text-xl font-black">Как оформить заказ</h2>
+            <p className="mt-3 text-sm leading-6 text-white/70">
+              Выберите товар в каталоге, откройте нужный вариант и нажмите «Купить».
+              Заявка отправится менеджеру Ecliptic Store в Telegram.
+            </p>
           </div>
 
           <div className="rounded-2xl border border-white/10 bg-white/[0.045] p-5">
-            <h2 className="text-xl font-black">Что можно оформить</h2>
+            <h2 className="text-xl font-black">Варианты заказа</h2>
             <ul className="mt-4 grid gap-2 text-sm text-white/72">
               {page.services.map((service) => (
                 <li key={service}>• {service}</li>
