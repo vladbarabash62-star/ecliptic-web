@@ -194,7 +194,7 @@ export default function RootLayout({
             alt=""
             aria-hidden="true"
             width={2816}
-            height={352}
+            height={176}
             sizes="100vw"
             priority
             className="block h-auto w-full shrink-0"
