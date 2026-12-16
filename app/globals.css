@@ -260,7 +260,6 @@ html {
   height: 14px;
   overflow: visible;
   pointer-events: none;
-  transform: translateY(-10px);
 }
 
 .snow-bank {
@@ -269,7 +268,6 @@ html {
   display: block;
   width: 100%;
   max-width: none;
-  filter: drop-shadow(0 1px 1px rgba(195, 228, 244, 0.26));
 }
 
 .products-grid {

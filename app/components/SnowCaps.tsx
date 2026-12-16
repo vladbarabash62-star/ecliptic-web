@@ -28,9 +28,14 @@ const DRIFTS = [
 export default function SnowCaps({ count, seed = 0, size = "card" }: SnowCapsProps) {
   const moundCount = Math.max(1, Math.min(3, Math.floor(count)));
   const drift = DRIFTS[moundCount - 1][Math.abs(Math.floor(seed)) % 3];
-  const height = size === "small" || size === "row" ? "12px" : "14px";
+  const height = size === "small" || size === "row" ? 8 : 9;
   const left = drift.align === "center" ? (100 - drift.width) / 2 : drift.align === "right" ? 100 - drift.width : 0;
-  const style = { height, width: `${drift.width}%`, left: `${left}%` } as CSSProperties;
+  const style = {
+    height: `${height}px`,
+    width: `${drift.width}%`,
+    left: `${left}%`,
+    transform: `translateY(-${height}px)`,
+  } as CSSProperties;
 
   return (
     <span className="snow-cap-layer" aria-hidden="true">
