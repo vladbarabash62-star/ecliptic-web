@@ -213,9 +213,13 @@ html {
 .product-card {
   position: relative;
   display: flex;
-  overflow: hidden;
+  overflow: visible;
   opacity: 1;
   align-items: stretch;
+}
+
+.product-card > .snow-cap-layer {
+  transform: translateY(-10px);
 }
 
 .snow-capped {
@@ -236,6 +240,7 @@ html {
     display: block;
     width: 100%;
     height: clamp(72px, 6.25vw, 176px);
+    margin-top: 12px;
     background-image: url("/holiday-garland-desktop-tile.png");
     background-position: left top;
     background-repeat: repeat-x;
