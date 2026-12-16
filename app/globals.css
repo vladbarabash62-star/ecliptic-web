@@ -602,6 +602,63 @@ main {
   padding-top: max(16px, env(safe-area-inset-top));
 }
 
+.winter-snow-canvas {
+  position: fixed;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.winter-snow-behind {
+  z-index: 5;
+  opacity: 0.86;
+}
+
+.winter-snow-in-front {
+  z-index: 15;
+  opacity: 0.88;
+}
+
+.holiday-garland {
+  pointer-events: none;
+  overflow: visible;
+}
+
+.holiday-bulb {
+  opacity: 0.5;
+  filter: saturate(0.76) brightness(0.62);
+  animation: holidayBulbGlow 2.8s ease-in-out infinite;
+  animation-delay: var(--bulb-delay, 0s);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@keyframes holidayBulbGlow {
+  0%,
+  100% {
+    opacity: 0.52;
+    filter: saturate(0.72) brightness(0.62) drop-shadow(0 0 0 currentColor);
+  }
+  44% {
+    opacity: 1;
+    filter: saturate(1.12) brightness(1.16) drop-shadow(0 0 5px currentColor);
+  }
+  63% {
+    opacity: 0.92;
+    filter: saturate(1.02) brightness(1.04) drop-shadow(0 0 3px currentColor);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .holiday-bulb {
+    animation: none;
+    opacity: 0.72;
+    filter: saturate(0.86) brightness(0.82);
+  }
+}
+
 .is-telegram-webapp .contact-float {
   bottom: max(18px, env(safe-area-inset-bottom));
   right: 12px;

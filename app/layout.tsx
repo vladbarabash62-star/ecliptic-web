@@ -9,6 +9,7 @@ import SwipeHomePreview from "./components/SwipeHomePreview";
 import TelegramStartRouter from "./components/TelegramStartRouter";
 import UserAuthButton from "./components/UserAuthButton";
 import SpaceScene from "../components/space-scene";
+import WinterAtmosphere from "./components/WinterAtmosphere";
 import {
   buildSeoKeywords,
   buildStoreJsonLd,
@@ -173,6 +174,7 @@ export default function RootLayout({
 
         {/* ЗВЕЗДЫ */}
         <SpaceScene />
+        <WinterAtmosphere />
 
         {/* Плавающие элементы интерфейса */}
         <HomeButton />
