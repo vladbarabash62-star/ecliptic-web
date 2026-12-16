@@ -7,10 +7,10 @@ type SnowCapsProps = {
 };
 
 const DRIFTS = [
-  "M2 20 C15 18 18 12 31 12 C43 12 48 17 59 15 C72 13 76 7 90 9 C104 11 107 18 122 16 C137 14 145 8 160 11 C176 14 182 19 198 21 L198 27 L2 27 Z",
-  "M2 21 C17 19 23 15 36 15 C49 15 54 9 68 10 C82 11 87 18 103 17 C117 16 123 11 138 12 C153 13 161 19 176 18 C185 18 191 20 198 22 L198 27 L2 27 Z",
-  "M2 21 C12 20 21 16 32 17 C45 18 52 11 65 12 C78 13 85 18 98 17 C113 16 121 7 136 9 C152 11 159 18 171 17 C183 16 190 20 198 21 L198 27 L2 27 Z",
-  "M2 21 C16 20 22 13 37 14 C51 15 56 19 72 17 C87 15 91 9 107 10 C122 11 128 17 141 17 C158 17 164 12 178 15 C187 17 192 20 198 21 L198 27 L2 27 Z",
+  "M2 25 C15 22 18 15 31 14 C43 13 48 20 59 18 C72 16 76 8 90 9 C104 10 107 19 122 18 C137 17 145 10 160 12 C176 14 182 22 198 24 L198 31 L2 31 Z",
+  "M2 25 C17 23 23 18 36 17 C49 16 54 10 68 10 C82 10 87 20 103 20 C117 20 123 13 138 13 C153 13 161 22 176 21 C185 21 191 23 198 25 L198 31 L2 31 Z",
+  "M2 25 C12 23 21 18 32 19 C45 20 52 12 65 12 C78 12 85 21 98 20 C113 19 121 8 136 9 C152 10 159 21 171 20 C183 19 190 23 198 25 L198 31 L2 31 Z",
+  "M2 25 C16 23 22 14 37 14 C51 14 56 21 72 20 C87 19 91 10 107 10 C122 10 128 20 141 20 C158 20 164 14 178 16 C187 18 192 22 198 25 L198 31 L2 31 Z",
 ];
 
 export default function SnowCaps({ count, seed = 0, size = "card" }: SnowCapsProps) {
@@ -30,7 +30,7 @@ export default function SnowCaps({ count, seed = 0, size = "card" }: SnowCapsPro
           left: `${left}%`,
           top: `${top}px`,
           width: `${width}%`,
-          height: size === "row" ? "10px" : "12px",
+          height: size === "row" ? "15px" : size === "small" ? "13px" : "17px",
           transform: `rotate(${(index + seed) % 2 ? 1.5 : -1.5}deg)`,
         } as CSSProperties;
 
@@ -38,19 +38,16 @@ export default function SnowCaps({ count, seed = 0, size = "card" }: SnowCapsPro
           <svg
             key={`${seed}-${index}`}
             className="snow-cap"
-            viewBox="0 0 200 28"
+            viewBox="0 0 200 32"
             preserveAspectRatio="none"
             style={style}
             focusable="false"
           >
             <path d={DRIFTS[(seed + index) % DRIFTS.length]} fill="#f7fcff" />
             <path
-              d="M7 21 C28 18 38 14 54 16 C72 18 80 12 94 12 C111 12 119 18 137 16 C157 13 170 13 192 21"
-              fill="none"
-              stroke="#cfe8f5"
-              strokeOpacity=".65"
-              strokeWidth="2"
-              strokeLinecap="round"
+              d="M7 25 C24 22 32 19 49 20 C65 21 75 25 91 24 C109 23 119 19 137 19 C158 19 174 22 193 26 L193 31 L7 31 Z"
+              fill="#c8e0ed"
+              fillOpacity=".42"
             />
           </svg>
         );
