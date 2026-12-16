@@ -218,10 +218,6 @@ html {
   align-items: stretch;
 }
 
-.product-card > .snow-cap-layer {
-  transform: translateY(-10px);
-}
-
 .snow-capped {
   position: relative;
   isolation: isolate;
@@ -239,8 +235,7 @@ html {
   .site-garland-desktop {
     display: block;
     width: 100%;
-    height: clamp(72px, 6.25vw, 176px);
-    margin-top: 12px;
+    height: clamp(50px, 4.3vw, 120px);
     background-image: url("/holiday-garland-desktop-tile.png");
     background-position: left top;
     background-repeat: repeat-x;
@@ -261,6 +256,7 @@ html {
   overflow: hidden;
   border-radius: inherit;
   pointer-events: none;
+  transform: translateY(-10px);
 }
 
 .snow-bank {
@@ -278,7 +274,6 @@ html {
 
 .desktop-trust-panel {
   position: relative;
-  overflow: hidden;
   background:
     radial-gradient(circle at 18% 20%, rgba(56, 189, 248, 0.22), transparent 30%),
     radial-gradient(circle at 82% 70%, rgba(99, 102, 241, 0.2), transparent 28%),
@@ -314,7 +309,6 @@ html {
 .giveaway-cta {
   position: relative;
   isolation: isolate;
-  overflow: hidden;
   border-color: rgba(103, 232, 249, 0.58);
   animation: giveawayBorderGlow 3.2s ease-in-out infinite;
 }
@@ -580,7 +574,6 @@ html {
 
 .offer-row {
   position: relative;
-  overflow: hidden;
   animation: softReveal 260ms ease-out both;
 }
 
