@@ -218,6 +218,21 @@ html {
   align-items: stretch;
 }
 
+.product-card::after,
+.offer-row::after {
+  position: absolute;
+  right: 7%;
+  bottom: 0;
+  left: 7%;
+  height: 7px;
+  background:
+    radial-gradient(ellipse at 8% 100%, rgba(232, 246, 255, 0.32) 0 34%, transparent 72%),
+    radial-gradient(ellipse at 92% 100%, rgba(232, 246, 255, 0.28) 0 30%, transparent 72%),
+    linear-gradient(0deg, rgba(210, 235, 250, 0.14), transparent 92%);
+  content: "";
+  pointer-events: none;
+}
+
 .products-grid {
   animation: softReveal 260ms ease-out 120ms both;
 }
@@ -263,6 +278,18 @@ html {
   overflow: hidden;
   border-color: rgba(103, 232, 249, 0.58);
   animation: giveawayBorderGlow 3.2s ease-in-out infinite;
+}
+
+.giveaway-cta::before {
+  position: absolute;
+  top: 0;
+  right: 12%;
+  left: 12%;
+  height: 5px;
+  border-radius: 0 0 50% 50%;
+  background: radial-gradient(ellipse at 12% 0, rgba(238, 249, 255, 0.48), transparent 70%), radial-gradient(ellipse at 88% 0, rgba(238, 249, 255, 0.38), transparent 70%);
+  content: "";
+  pointer-events: none;
 }
 
 .giveaway-cta::after {

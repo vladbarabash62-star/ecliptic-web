@@ -45,10 +45,10 @@ function SnowLayer({ layer }: SnowLayerProps) {
       canvas!.style.height = `${height}px`;
       context!.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
 
-      const areaCount = Math.round((width * height) / 14500);
+      const areaCount = Math.round((width * height) / 9800);
       const count = layer === "in-front"
-        ? Math.min(135, Math.max(42, areaCount))
-        : Math.min(76, Math.max(25, Math.round(areaCount * 0.56)));
+        ? Math.min(230, Math.max(60, areaCount))
+        : Math.min(130, Math.max(34, Math.round(areaCount * 0.58)));
       flakes = Array.from({ length: count }, () => {
         const size = 0.7 + Math.random() * (layer === "in-front" ? 2.15 : 1.65);
         return {
@@ -134,17 +134,17 @@ function SnowLayer({ layer }: SnowLayerProps) {
 }
 
 const garlandWidth = 1440;
-const swagWidth = 180;
-const garlandHeight = 190;
+const swagWidth = 360;
+const garlandHeight = 100;
 
 function garlandY(x: number) {
   const progress = (x % swagWidth) / swagWidth;
-  return 18 + 2 * 154 * progress * (1 - progress);
+  return 8 + 2 * 38 * progress * (1 - progress);
 }
 
 const swagPaths = Array.from({ length: garlandWidth / swagWidth }, (_, index) => {
   const start = index * swagWidth;
-  return `M ${start} 18 Q ${start + swagWidth / 2} 154 ${start + swagWidth} 18`;
+  return `M ${start} 8 Q ${start + swagWidth / 2} 46 ${start + swagWidth} 8`;
 }).join(" ");
 
 const pineNeedlePaths = [0, 1, 2].map((shade) => {
@@ -165,11 +165,11 @@ const pineNeedlePaths = [0, 1, 2].map((shade) => {
 });
 
 const bulbColors = ["#ff6b6b", "#ffd166", "#7ddf92", "#78d8ff", "#ff91d1"];
-const bulbs = Array.from({ length: Math.ceil(garlandWidth / 34) }, (_, index) => {
-  const x = 12 + index * 34;
+const bulbs = Array.from({ length: Math.ceil(garlandWidth / 64) }, (_, index) => {
+  const x = 20 + index * 64;
   return {
     x,
-    y: garlandY(x) + 11,
+    y: garlandY(x) + 8,
     color: bulbColors[index % bulbColors.length],
     delay: `${-((index * 0.37) % 3.8)}s`,
   };
@@ -179,7 +179,7 @@ function HolidayGarland() {
   return (
     <svg
       aria-hidden="true"
-      className="holiday-garland fixed left-0 top-[-12px] z-30 h-[clamp(64px,5.5vw,82px)] w-full overflow-visible"
+      className="holiday-garland fixed left-0 top-[-7px] z-30 h-[clamp(44px,4vw,58px)] w-full overflow-visible"
       viewBox={`0 0 ${garlandWidth} ${garlandHeight}`}
       preserveAspectRatio="none"
     >
