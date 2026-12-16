@@ -189,26 +189,20 @@ export default function RootLayout({
         {/* КОНТЕНТ */}
         <SwipeHomePreview />
         <div className="site-content relative z-10 flex min-h-screen w-full flex-col">
-          <picture className="block w-full shrink-0">
-            <source
-              media="(max-width: 767px)"
-              srcSet="/holiday-garland-mobile.png"
-              width={1408}
-              height={352}
-            />
+          <div className="site-garland w-full shrink-0">
             <Image
-              src="/holiday-garland-desktop.png"
+              src="/holiday-garland-mobile.png"
               alt=""
               aria-hidden="true"
-              width={2816}
-              height={176}
-              sizes="100vw"
+              width={1408}
+              height={352}
               loading="eager"
               fetchPriority="high"
               unoptimized
-              className="block h-auto w-full"
+              className="site-garland-mobile block h-auto w-full"
             />
-          </picture>
+            <div className="site-garland-desktop" aria-hidden="true" />
+          </div>
           {children}
           <SiteFooter />
         </div>

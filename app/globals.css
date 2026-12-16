@@ -223,6 +223,26 @@ html {
   isolation: isolate;
 }
 
+.site-garland-desktop {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .site-garland-mobile {
+    display: none;
+  }
+
+  .site-garland-desktop {
+    display: block;
+    width: 100%;
+    height: clamp(72px, 6.25vw, 176px);
+    background-image: url("/holiday-garland-desktop-tile.png");
+    background-position: left top;
+    background-repeat: repeat-x;
+    background-size: auto 100%;
+  }
+}
+
 .snow-capped > :not(.snow-cap-layer) {
   position: relative;
   z-index: 1;
