@@ -6,6 +6,7 @@ import type { CSSProperties } from "react";
 import { getProductBySlug } from "../../../lib/productStore";
 import { withOptimizedProductImages } from "../../../lib/optimizedImages";
 import { products } from "../../../lib/products";
+import SantaHat from "../../components/SantaHat";
 import {
   buildProductJsonLd,
   buildProductMetadata,
@@ -157,17 +158,20 @@ export default async function ProductPage({ params }: PageProps) {
 
       <div className="mx-auto w-full max-w-[680px] rounded-3xl border border-white/10 bg-[#0a0d14]/82 p-4 shadow-[0_24px_90px_rgba(0,0,0,0.34)] backdrop-blur-md sm:p-8">
         <div className="mb-8 flex flex-col items-center text-center">
-          <div className="product-icon-stage mb-5 flex h-[132px] w-[132px] items-center justify-center rounded-3xl border border-white/15 bg-[#0f1420] shadow-inner sm:h-[156px] sm:w-[156px]">
-            <img
-              src={product.icon}
-              alt={product.name}
-              className="product-icon h-[66%] w-[66%] object-contain"
-              width={180}
-              height={180}
-              decoding="async"
-              fetchPriority="high"
-              style={iconStyle}
-            />
+          <div className="relative mb-5">
+            <div className="product-icon-stage flex h-[132px] w-[132px] items-center justify-center rounded-3xl border border-white/15 bg-[#0f1420] shadow-inner sm:h-[156px] sm:w-[156px]">
+              <img
+                src={product.icon}
+                alt={product.name}
+                className="product-icon h-[66%] w-[66%] object-contain"
+                width={180}
+                height={180}
+                decoding="async"
+                fetchPriority="high"
+                style={iconStyle}
+              />
+            </div>
+            <SantaHat />
           </div>
 
           <h1 className="text-3xl font-bold text-white sm:text-4xl">
