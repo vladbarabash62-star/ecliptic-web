@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import SiteGarland from "./SiteGarland";
 
 export default function SwipeHomePreview({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -22,6 +23,7 @@ export default function SwipeHomePreview({ children }: { children: React.ReactNo
 
   return (
     <div className="swipe-home-preview" aria-hidden="true" inert>
+      <SiteGarland />
       {children}
     </div>
   );

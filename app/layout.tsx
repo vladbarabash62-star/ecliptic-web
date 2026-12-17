@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import AnalyticsTracker from "./components/AnalyticsTracker";
 import ContactButton from "./components/ContactButton";
 import FloatingReferralStar from "./components/FloatingReferralStar";
 import HomeButton from "./components/HomeButton";
 import SiteFooter from "./components/SiteFooter";
+import SiteGarland from "./components/SiteGarland";
 import SwipeHomeGesture from "./components/SwipeHomeGesture";
 import TelegramStartRouter from "./components/TelegramStartRouter";
 import UserAuthButton from "./components/UserAuthButton";
@@ -117,20 +117,7 @@ export default function RootLayout({
 
         {/* КОНТЕНТ */}
         <div className="site-content relative z-10 flex min-h-screen w-full flex-col">
-          <div className="site-garland w-full shrink-0">
-            <Image
-              src="/holiday-garland-mobile.png"
-              alt=""
-              aria-hidden="true"
-              width={1408}
-              height={352}
-              loading="eager"
-              fetchPriority="high"
-              unoptimized
-              className="site-garland-mobile block h-auto w-full"
-            />
-            <div className="site-garland-desktop" aria-hidden="true" />
-          </div>
+          <SiteGarland />
           {children}
           <SiteFooter />
         </div>
