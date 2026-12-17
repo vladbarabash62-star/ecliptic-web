@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import ReferralLanding from "./ReferralLanding";
+import { getClientCustomerUser } from "../../lib/clientCustomerUser";
 
 function cleanSlug(value: string | null) {
   const slug = String(value || "").trim().toLowerCase();
@@ -30,11 +31,10 @@ export default function HomeQueryGate({ children }: { children: ReactNode }) {
     const nextReferralCode = cleanReferralCode(params.get("use") || params.get("ref"));
     if (!nextReferralCode) return;
 
-    fetch("/api/auth/me", { cache: "no-store" })
-      .then((response) => (response.ok ? response.json() : null))
-      .then((payload: { user?: unknown } | null) => {
+    getClientCustomerUser()
+      .then((user) => {
         if (!active) return;
-        if (payload?.user) {
+        if (user) {
           window.location.replace("/account#referral");
           return;
         }

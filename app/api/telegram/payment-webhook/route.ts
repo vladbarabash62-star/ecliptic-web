@@ -4,7 +4,6 @@ import {
   rememberBusinessManagerChat,
   rememberManagerChat,
 } from "../../../../lib/telegramManagerStore";
-import { ensurePrimaryTelegramWebhook } from "../../../../lib/telegramWebhook";
 import {
   getPendingTelegramOrder,
   clearPendingTelegramOrder,
@@ -61,6 +60,10 @@ type TelegramBusinessConnection = {
   can_reply?: boolean;
 };
 
+const BUSINESS_CONNECTION_CACHE_TTL_MS = 10 * 60 * 1000;
+const businessConnectionCache = new Map<string, { connection: TelegramBusinessConnection; expiresAt: number }>();
+const businessConnectionRequests = new Map<string, Promise<TelegramBusinessConnection | undefined>>();
+
 function token() {
   // All Telegram flows intentionally use one primary bot. Legacy payment-bot
   // tokens are excluded so an old webhook cannot silently create a second bot.
@@ -92,10 +95,19 @@ async function telegram(method: string, body: Record<string, unknown>) {
 }
 
 async function refreshBusinessConnection(connectionId: string) {
-  const payload = await telegram("getBusinessConnection", {
-    business_connection_id: connectionId,
-  });
-  return payload?.result as TelegramBusinessConnection | undefined;
+  const cached = businessConnectionCache.get(connectionId);
+  if (cached && cached.expiresAt > Date.now()) return cached.connection;
+  const existing = businessConnectionRequests.get(connectionId);
+  if (existing) return existing;
+
+  const request = (async () => {
+    const payload = await telegram("getBusinessConnection", { business_connection_id: connectionId });
+    const connection = payload?.result as TelegramBusinessConnection | undefined;
+    if (connection) businessConnectionCache.set(connectionId, { connection, expiresAt: Date.now() + BUSINESS_CONNECTION_CACHE_TTL_MS });
+    return connection;
+  })().finally(() => businessConnectionRequests.delete(connectionId));
+  businessConnectionRequests.set(connectionId, request);
+  return request;
 }
 
 function escapeHtml(value: string) {
@@ -1022,14 +1034,21 @@ async function handleDecision(update: TelegramUpdate) {
   return true;
 }
 
-export async function processTelegramPaymentUpdate(update: TelegramUpdate, request?: Request) {
+export async function processTelegramPaymentUpdate(update: TelegramUpdate) {
   const botToken = token();
   if (!botToken) return NextResponse.json({ ok: false, error: "TELEGRAM_BOT_TOKEN is not configured" }, { status: 500 });
-  // Registration is best-effort maintenance. It must not delay or block the
-  // reply to the update that Telegram is currently delivering.
-  if (request) void ensurePrimaryTelegramWebhook(request, botToken);
-  if (update.business_connection?.is_enabled && update.business_connection.user_chat_id) {
-    await rememberBusinessManagerChat(update.business_connection.user_chat_id).catch(() => undefined);
+  const connectionUpdate = update.business_connection;
+  if (connectionUpdate?.id) {
+    if (connectionUpdate.is_enabled === false) businessConnectionCache.delete(connectionUpdate.id);
+    else if (connectionUpdate.user_chat_id) {
+      businessConnectionCache.set(connectionUpdate.id, {
+        connection: { id: connectionUpdate.id, user_chat_id: connectionUpdate.user_chat_id },
+        expiresAt: Date.now() + BUSINESS_CONNECTION_CACHE_TTL_MS,
+      });
+    }
+  }
+  if (connectionUpdate?.is_enabled && connectionUpdate.user_chat_id) {
+    await rememberBusinessManagerChat(connectionUpdate.user_chat_id).catch(() => undefined);
   }
   if (await handleDecision(update)) return NextResponse.json({ ok: true, decision: true });
 
@@ -1037,6 +1056,9 @@ export async function processTelegramPaymentUpdate(update: TelegramUpdate, reque
   if (!message?.chat?.id) return NextResponse.json({ ok: true, ignored: true });
   if (!message.business_connection_id && !update.business_message) {
     return NextResponse.json({ ok: true, ignored: "orders-bot-manager-only" });
+  }
+  if (!message.text && !message.photo?.length && !message.document?.file_id && !message.sticker) {
+    return NextResponse.json({ ok: true, ignored: "unsupported-message-type" });
   }
   // Telegram may echo a business-account quick reply as an outgoing business
   // message. Capture its original entities before the outgoing-message guard,
@@ -1280,5 +1302,5 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
   }
   const update = await request.json().catch(() => ({})) as TelegramUpdate;
-  return processTelegramPaymentUpdate(update, request);
+  return processTelegramPaymentUpdate(update);
 }

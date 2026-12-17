@@ -1,4 +1,5 @@
 import { redisPipeline } from "./security";
+import { unstable_cache } from "next/cache";
 import { defaultSiteSettings, normalizeSiteSettings, type SiteSettings } from "./siteSettingsDefaults";
 import { readAdminFallback, writeAdminFallback } from "./adminFallbackStore";
 import { readBlobJson, writeBlobJson } from "./blobJsonStore";
@@ -40,9 +41,14 @@ async function readSiteSettings() {
 }
 
 export function getSiteSettings() {
-  // Settings are small and must reflect an admin save immediately.
-  return readSiteSettings();
+  return readCachedSiteSettings();
 }
+
+const readCachedSiteSettings = unstable_cache(
+  readSiteSettings,
+  ["ecliptic-site-settings-v1"],
+  { tags: [SITE_SETTINGS_CACHE_TAG], revalidate: 600 }
+);
 
 export async function saveSiteSettings(nextSettings: SiteSettings) {
   const settings = normalizeSiteSettings(nextSettings);

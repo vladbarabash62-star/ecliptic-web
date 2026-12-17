@@ -1,9 +1,9 @@
 import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { createHash } from "node:crypto";
-import { addFallbackAnalyticsEvent } from "../../../lib/analyticsFallbackStore";
+import { addFallbackAnalyticsEvents } from "../../../lib/analyticsFallbackStore";
 import { isExcludedAnalyticsVisitor } from "../../../lib/analyticsExclusions";
-import { addCloudflareAnalyticsEvent, hasCloudflareAnalytics } from "../../../lib/cloudflareAnalytics";
+import { addCloudflareAnalyticsEvents, hasCloudflareAnalytics } from "../../../lib/cloudflareAnalytics";
 import { checkRateLimit, getRedisConfig, redisPipeline } from "../../../lib/security";
 
 export const runtime = "nodejs";
@@ -56,10 +56,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, error: "Too many requests" }, { status: 429 });
   }
 
-  const body = (await request.json().catch(() => ({}))) as IncomingEvent;
-  if (isExcludedAnalyticsVisitor(body.visitorId)) {
-    return NextResponse.json({ ok: true, stored: false, ignored: true, reason: "excluded-visitor" });
-  }
+  const payload = (await request.json().catch(() => ({}))) as IncomingEvent | IncomingEvent[];
+  const batch = Array.isArray(payload) ? payload : [payload];
+  if (!batch.length) return new Response(null, { status: 204 });
+  if (batch.length > 40) return NextResponse.json({ ok: false, error: "Batch too large" }, { status: 413 });
   const headerList = await headers();
   const forwardedFor = headerList.get("x-forwarded-for")?.split(",")[0]?.trim();
   const realIp = headerList.get("x-real-ip") || headerList.get("cf-connecting-ip");
@@ -69,86 +69,82 @@ export async function POST(request: Request) {
   const city = headerList.get("x-vercel-ip-city") || undefined;
   const ipAddress = forwardedFor || realIp || undefined;
   const ipHash = hashIp(forwardedFor || realIp || null);
-  const product = body.product ? String(body.product).slice(0, 120) : productSlugFromPath(body.path);
-  let type = String(body.type || "unknown").slice(0, 64);
-  const path = body.path || "/";
-
-  if (type === "page_view") {
-    if (!product) {
-      return NextResponse.json({ ok: true, stored: false, ignored: true, reason: "main-page-view" });
+  const events = batch.flatMap((body) => {
+    if (!body || isExcludedAnalyticsVisitor(body.visitorId)) return [];
+    const product = body.product ? String(body.product).slice(0, 120) : productSlugFromPath(body.path);
+    let type = String(body.type || "unknown").slice(0, 64);
+    if (type === "page_view") {
+      if (!product) return [];
+      type = "product_open";
     }
 
-    type = "product_open";
-  }
-
-  const event = {
-    type,
-    path,
-    url: body.url ? String(body.url).slice(0, 600) : undefined,
-    title: body.title ? String(body.title).slice(0, 180) : undefined,
-    product,
-    offer: body.offer,
-    price: Number.isFinite(Number(body.price)) ? Number(body.price) : undefined,
-    referralCode: body.referralCode ? String(body.referralCode).slice(0, 64) : undefined,
-    authProvider: body.authProvider ? String(body.authProvider).slice(0, 40) : undefined,
-    authUserName: body.authUserName ? String(body.authUserName).slice(0, 120) : undefined,
-    authUsername: body.authUsername ? String(body.authUsername).slice(0, 120) : undefined,
-    time: body.time || new Date().toISOString(),
-    visitorId: body.visitorId,
-    sessionId: body.sessionId,
-    referrer: body.referrer,
-    language: body.language,
-    timezone: body.timezone,
-    screen: body.screen,
-    ipAddress,
-    ipHash,
-    country,
-    region,
-    city,
-    userAgent,
-  };
+    return [{
+      type,
+      path: body.path || "/",
+      url: body.url ? String(body.url).slice(0, 600) : undefined,
+      title: body.title ? String(body.title).slice(0, 180) : undefined,
+      product,
+      offer: body.offer,
+      price: Number.isFinite(Number(body.price)) ? Number(body.price) : undefined,
+      referralCode: body.referralCode ? String(body.referralCode).slice(0, 64) : undefined,
+      authProvider: body.authProvider ? String(body.authProvider).slice(0, 40) : undefined,
+      authUserName: body.authUserName ? String(body.authUserName).slice(0, 120) : undefined,
+      authUsername: body.authUsername ? String(body.authUsername).slice(0, 120) : undefined,
+      time: body.time || new Date().toISOString(),
+      visitorId: body.visitorId,
+      sessionId: body.sessionId,
+      referrer: body.referrer,
+      language: body.language,
+      timezone: body.timezone,
+      screen: body.screen,
+      ipAddress,
+      ipHash,
+      country,
+      region,
+      city,
+      userAgent,
+    }];
+  });
+  if (!events.length) return new Response(null, { status: 204 });
 
   if (hasCloudflareAnalytics()) {
     try {
-      await addCloudflareAnalyticsEvent(event);
-      return NextResponse.json({ ok: true, stored: true, storage: "cloudflare-d1" });
+      await addCloudflareAnalyticsEvents(events);
+      return new Response(null, { status: 204 });
     } catch {
       // Continue to the configured fallback store when the analytics Worker is unavailable.
     }
   }
 
-  const commands: unknown[][] = [
-    ["LPUSH", ANALYTICS_KEY, JSON.stringify(event)],
-    ["HINCRBY", ANALYTICS_TOTALS_KEY, "total", "1"],
-    ["HINCRBY", ANALYTICS_ACTIONS_KEY, type, "1"],
-  ];
-
-  if (type === "product_open") commands.push(["HINCRBY", ANALYTICS_TOTALS_KEY, "views", "1"]);
-  if (type === "buy_click") commands.push(["HINCRBY", ANALYTICS_TOTALS_KEY, "buys", "1"]);
-  if (type.includes("telegram")) commands.push(["HINCRBY", ANALYTICS_TOTALS_KEY, "telegram", "1"]);
-  if (type === "product_open" && product) commands.push(["HINCRBY", ANALYTICS_PRODUCTS_KEY, product, "1"]);
+  const commands: unknown[][] = events.flatMap((event) => {
+    const rows: unknown[][] = [
+      ["LPUSH", ANALYTICS_KEY, JSON.stringify(event)],
+      ["HINCRBY", ANALYTICS_TOTALS_KEY, "total", "1"],
+      ["HINCRBY", ANALYTICS_ACTIONS_KEY, event.type, "1"],
+    ];
+    if (event.type === "product_open") rows.push(["HINCRBY", ANALYTICS_TOTALS_KEY, "views", "1"]);
+    if (event.type === "buy_click") rows.push(["HINCRBY", ANALYTICS_TOTALS_KEY, "buys", "1"]);
+    if (event.type.includes("telegram")) rows.push(["HINCRBY", ANALYTICS_TOTALS_KEY, "telegram", "1"]);
+    if (event.type === "product_open" && event.product) rows.push(["HINCRBY", ANALYTICS_PRODUCTS_KEY, event.product, "1"]);
+    return rows;
+  });
 
   if (process.env.BLOB_STORE_ID || process.env.BLOB_READ_WRITE_TOKEN) {
-    await addFallbackAnalyticsEvent(event);
-    return NextResponse.json({ ok: true, stored: true, storage: "blob" });
+    await addFallbackAnalyticsEvents(events);
+    return new Response(null, { status: 204 });
   }
 
   let redisError = "";
 
   try {
     const result = await redisPipeline(commands, { timeoutMs: 2500 });
-    if (result) return NextResponse.json({ ok: true, stored: true, storage: "redis" });
+    if (result) return new Response(null, { status: 204 });
   } catch (error) {
     redisError = error instanceof Error ? error.message : "Redis request failed";
     // Fall back below so analytics keeps working even while Redis/env is broken.
   }
 
-  await addFallbackAnalyticsEvent(event);
-  return NextResponse.json({
-    ok: true,
-    stored: false,
-    fallbackStored: true,
-    configured: Boolean(getRedisConfig()),
-    ...(debugStorage && redisError ? { redisError } : {}),
-  });
+  await addFallbackAnalyticsEvents(events);
+  if (debugStorage && redisError) console.warn("Analytics Redis fallback:", getRedisConfig() ? redisError : "Redis is not configured");
+  return new Response(null, { status: 204 });
 }

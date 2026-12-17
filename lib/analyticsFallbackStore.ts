@@ -69,13 +69,18 @@ async function writeDiskEvents(events: AnalyticsEvent[]) {
 }
 
 export async function addFallbackAnalyticsEvent(event: AnalyticsEvent) {
+  return addFallbackAnalyticsEvents([event]);
+}
+
+export async function addFallbackAnalyticsEvents(events: AnalyticsEvent[]) {
+  if (!events.length) return;
   const memory = fallbackMemory();
   if (!memory.length) {
     const blobEvents = await readBlobJson<AnalyticsEvent[]>(ANALYTICS_BLOB).catch(() => null);
     if (Array.isArray(blobEvents)) memory.push(...blobEvents.slice(0, MAX_FALLBACK_EVENTS));
   }
 
-  memory.unshift(event);
+  memory.unshift(...events.slice().reverse());
   if (memory.length > MAX_FALLBACK_EVENTS) memory.length = MAX_FALLBACK_EVENTS;
   await writeBlobJson(ANALYTICS_BLOB, memory).catch(() => null);
   await writeDiskEvents(memory);

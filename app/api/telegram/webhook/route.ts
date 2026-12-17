@@ -13,7 +13,6 @@ import {
   saveTelegramCustomEmojiIds,
 } from "../../../../lib/telegramCustomEmojiStore";
 import { processTelegramPaymentUpdate } from "../payment-webhook/route";
-import { ensurePrimaryTelegramWebhook } from "../../../../lib/telegramWebhook";
 import {
   clearTelegramStarsDraft,
   getTelegramStarsDraft,
@@ -223,13 +222,16 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false }, { status: 403 });
   }
 
+  const update = await request.json().catch(() => ({})) as TelegramUpdate;
+  const isRelevantUpdate =
+    typeof update.message?.text === "string" ||
+    Boolean(update.callback_query || update.business_connection || update.business_message);
+  if (!isRelevantUpdate) return NextResponse.json({ ok: true, ignored: true });
+
   const token = botToken();
   if (!token) return NextResponse.json({ ok: false }, { status: 500 });
-  await ensurePrimaryTelegramWebhook(request, token);
-
-  const update = await request.json().catch(() => ({})) as TelegramUpdate;
   if (update.business_connection || update.business_message || update.callback_query?.data?.startsWith("pay:")) {
-    return processTelegramPaymentUpdate(update as never, request);
+    return processTelegramPaymentUpdate(update as never);
   }
   const callback = update.callback_query;
   if (callback?.id) {

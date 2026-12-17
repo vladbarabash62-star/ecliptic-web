@@ -163,8 +163,8 @@ export default function ProductSearchGrid({ products }: { products: ProductCard[
                       className="product-icon product-grid-icon h-[64%] w-[64%] object-contain"
                       width={180}
                       height={180}
-                      loading="eager"
-                      fetchPriority={index < 12 ? "high" : "auto"}
+                      loading={index < 4 ? "eager" : "lazy"}
+                      fetchPriority={index < 4 ? "high" : "auto"}
                       decoding="async"
                       draggable={false}
                       onError={(event) => {

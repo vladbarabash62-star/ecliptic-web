@@ -3,15 +3,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-
-type CustomerUser = {
-  id: string;
-  provider: "google" | "telegram";
-  name: string;
-  username?: string;
-  email?: string;
-  avatar?: string;
-};
+import { getClientCustomerUser, type CustomerUser } from "../../lib/clientCustomerUser";
 
 const AUTH_USER_KEY = "ecliptic_authenticated_user_v1";
 
@@ -75,15 +67,7 @@ export default function UserAuthButton({ initialUser = null }: UserAuthButtonPro
 
   async function refreshUser() {
     try {
-      const response = await fetch("/api/auth/me", { cache: "no-store" }).catch(() => null);
-      if (!response?.ok) {
-        setUser(null);
-        persistAuthUser(null);
-        return;
-      }
-
-      const data = await response.json().catch(() => ({}));
-      const nextUser = data.user || null;
+      const nextUser = await getClientCustomerUser(true);
       setUser(nextUser);
       persistAuthUser(nextUser);
     } finally {

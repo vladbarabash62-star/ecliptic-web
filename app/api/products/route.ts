@@ -43,7 +43,7 @@ export async function GET() {
   if (publicProductsCache && publicProductsCache.expiresAt > now) {
     return NextResponse.json(publicProductsCache.payload, {
       headers: {
-        "Cache-Control": "public, max-age=15, stale-while-revalidate=60",
+        "Cache-Control": "public, max-age=0, s-maxage=300, stale-while-revalidate=600",
         "X-Robots-Tag": "noindex, nofollow, noarchive, nosnippet",
       },
     });
@@ -51,7 +51,7 @@ export async function GET() {
 
   if (!publicProductsInFlight) {
     publicProductsInFlight = (async () => {
-      const products = withOptimizedProductsImages(await getProducts({ cached: false }));
+      const products = withOptimizedProductsImages(await getProducts({ cached: true }));
       return { ok: true as const, products: products.map(publicProduct) };
     })().finally(() => {
       publicProductsInFlight = null;
@@ -64,7 +64,7 @@ export async function GET() {
     payload,
     {
       headers: {
-        "Cache-Control": "public, max-age=15, stale-while-revalidate=60",
+        "Cache-Control": "public, max-age=0, s-maxage=300, stale-while-revalidate=600",
         "X-Robots-Tag": "noindex, nofollow, noarchive, nosnippet",
       },
     }

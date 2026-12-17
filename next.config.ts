@@ -5,6 +5,11 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       {
+        source: "/index",
+        destination: "/",
+        permanent: true,
+      },
+      {
         source: "/products/tiktok-coins",
         destination: "/products/tiktok",
         permanent: true,
@@ -43,7 +48,7 @@ const nextConfig: NextConfig = {
         headers: [
           {
             key: "Cache-Control",
-            value: "public, max-age=0, s-maxage=0, must-revalidate",
+            value: "public, max-age=0, s-maxage=300, stale-while-revalidate=600",
           },
         ],
       },

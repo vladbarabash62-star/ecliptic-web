@@ -31,6 +31,10 @@ const SESSION_KEY = "ecliptic_session_id";
 const SITE_VISIT_KEY = "ecliptic_site_visit_recorded_v1";
 const AUTH_USER_KEY = "ecliptic_authenticated_user_v1";
 const RECOVERY_KEY = "ecliptic_recovered_runtime_error";
+const ANALYTICS_BATCH_SIZE = 8;
+const ANALYTICS_BATCH_DELAY_MS = 8_000;
+const pendingAnalyticsEvents: AnalyticsEvent[] = [];
+let analyticsFlushTimer: number | undefined;
 
 declare global {
   interface Window {
@@ -72,14 +76,25 @@ function writeEvent(event: AnalyticsEvent) {
   }
 }
 
-function trackEvent(event: AnalyticsEvent) {
-  writeEvent(event);
+function scheduleAnalyticsFlush(delay = ANALYTICS_BATCH_DELAY_MS) {
+  if (analyticsFlushTimer !== undefined) return;
+  analyticsFlushTimer = window.setTimeout(() => {
+    analyticsFlushTimer = undefined;
+    flushAnalyticsEvents();
+  }, delay);
+}
 
-  const payload = JSON.stringify(event);
-  if (typeof navigator.sendBeacon === "function") {
+function flushAnalyticsEvents(preferBeacon = false) {
+  if (analyticsFlushTimer !== undefined) {
+    window.clearTimeout(analyticsFlushTimer);
+    analyticsFlushTimer = undefined;
+  }
+  if (!pendingAnalyticsEvents.length) return;
+  const batch = pendingAnalyticsEvents.splice(0, 40);
+  const payload = JSON.stringify(batch);
+  if (preferBeacon && typeof navigator.sendBeacon === "function") {
     try {
-      const blob = new Blob([payload], { type: "application/json" });
-      if (navigator.sendBeacon("/api/analytics", blob)) return;
+      if (navigator.sendBeacon("/api/analytics", new Blob([payload], { type: "application/json" }))) return;
     } catch {
       // Fall back to fetch below.
     }
@@ -92,9 +107,20 @@ function trackEvent(event: AnalyticsEvent) {
     },
     body: payload,
     keepalive: true,
+  }).then((response) => {
+    if (!response.ok) throw new Error("Analytics request failed");
   }).catch(() => {
-    // Local storage remains as a fallback if the network is unavailable.
+    pendingAnalyticsEvents.unshift(...batch);
+    if (pendingAnalyticsEvents.length > 40) pendingAnalyticsEvents.length = 40;
+    scheduleAnalyticsFlush(15_000);
   });
+}
+
+function trackEvent(event: AnalyticsEvent) {
+  writeEvent(event);
+  pendingAnalyticsEvents.push(event);
+  if (pendingAnalyticsEvents.length >= ANALYTICS_BATCH_SIZE) flushAnalyticsEvents();
+  else scheduleAnalyticsFlush();
 }
 
 function getOrCreateId(key: string) {
@@ -267,6 +293,19 @@ function recoverFromRuntimeLoadError(error: unknown) {
 
 export default function AnalyticsTracker() {
   const pathname = usePathname();
+
+  useEffect(() => {
+    const flushOnHide = () => flushAnalyticsEvents(true);
+    const flushWhenHidden = () => {
+      if (document.visibilityState === "hidden") flushAnalyticsEvents(true);
+    };
+    window.addEventListener("pagehide", flushOnHide);
+    document.addEventListener("visibilitychange", flushWhenHidden);
+    return () => {
+      window.removeEventListener("pagehide", flushOnHide);
+      document.removeEventListener("visibilitychange", flushWhenHidden);
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;

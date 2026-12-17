@@ -25,6 +25,10 @@ export async function addCloudflareAnalyticsEvent(event: AnalyticsEvent) {
   await analyticsRequest("/event", event);
 }
 
+export async function addCloudflareAnalyticsEvents(events: AnalyticsEvent[]) {
+  await analyticsRequest("/import", { events });
+}
+
 export async function readCloudflareAnalyticsEvents(): Promise<AnalyticsEvent[]> {
   const events: AnalyticsEvent[] = [];
   let offset = 0;

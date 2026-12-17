@@ -6,7 +6,6 @@ import FloatingReferralStar from "./components/FloatingReferralStar";
 import HomeButton from "./components/HomeButton";
 import SiteFooter from "./components/SiteFooter";
 import SwipeHomeGesture from "./components/SwipeHomeGesture";
-import SwipeHomePreview from "./components/SwipeHomePreview";
 import TelegramStartRouter from "./components/TelegramStartRouter";
 import UserAuthButton from "./components/UserAuthButton";
 import SpaceScene from "../components/space-scene";
@@ -117,7 +116,6 @@ export default function RootLayout({
         <AnalyticsTracker />
 
         {/* КОНТЕНТ */}
-        <SwipeHomePreview />
         <div className="site-content relative z-10 flex min-h-screen w-full flex-col">
           <div className="site-garland w-full shrink-0">
             <Image

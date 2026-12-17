@@ -3,6 +3,7 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { getClientCustomerUser } from "../../lib/clientCustomerUser";
 
 type CustomerUser = {
   id: string;
@@ -270,11 +271,7 @@ export default function FloatingReferralStar() {
   }, [isLocationReady, pathname]);
 
   async function refreshUser() {
-    const response = await fetch("/api/auth/me", { cache: "no-store" }).catch(() => null);
-    if (!response?.ok) return;
-
-    const data = await response.json().catch(() => ({}));
-    setUser(data.user || null);
+    setUser(await getClientCustomerUser(true));
   }
 
   useEffect(() => {

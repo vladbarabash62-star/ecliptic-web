@@ -3,10 +3,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { CSSProperties } from "react";
-import { getProductBySlug } from "../../../lib/productStore";
-import { withOptimizedProductImages } from "../../../lib/optimizedImages";
+import { getProductBySlug, getProducts } from "../../../lib/productStore";
+import { withOptimizedProductImages, withOptimizedProductsImages } from "../../../lib/optimizedImages";
+import { getSiteSettings } from "../../../lib/siteSettings";
+import { defaultSiteSettings } from "../../../lib/siteSettingsDefaults";
 import { products } from "../../../lib/products";
 import SantaHat from "../../components/SantaHat";
+import HomeCatalog from "../../components/HomeCatalog";
+import SwipeHomePreview from "../../components/SwipeHomePreview";
 import {
   buildProductJsonLd,
   buildProductMetadata,
@@ -80,13 +84,24 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function ProductPage({ params }: PageProps) {
   const { slug } = await params;
-  const product = await getProductBySlug(slug, { cached: true }).then((item) => (item ? withOptimizedProductImages(item) : item));
+  const [allProducts, settings] = await Promise.all([
+    getProducts({ cached: true }),
+    getSiteSettings().catch(() => defaultSiteSettings),
+  ]);
+  const canonicalSlug = slug === "tiktok-coins" ? "tiktok" : slug === "new-product" ? "grand-mobile" : slug;
+  const product = allProducts.find((item) => item.slug === canonicalSlug);
 
   if (!product) {
     notFound();
   }
 
   const offers = product.offers || [];
+  const previewProducts = withOptimizedProductsImages(allProducts).map((item) => ({
+    name: item.name,
+    slug: item.slug,
+    icon: item.icon,
+    iconScale: item.iconScale,
+  }));
   const hasPurchasableOffers = offers.some((offer) => offer.type !== "divider");
   const needsSteamTopup = product.slug === "steam";
   const needsEpicTopup = product.slug === "epic-games-topup";
@@ -146,6 +161,10 @@ export default async function ProductPage({ params }: PageProps) {
   const productJsonLd = buildProductJsonLd(product);
 
   return (
+    <>
+    <SwipeHomePreview>
+      <HomeCatalog products={previewProducts} settings={settings} />
+    </SwipeHomePreview>
     <main className="product-page-enter product-page-shell relative min-h-screen w-full overflow-x-hidden bg-transparent px-3 py-6 text-white sm:px-4 sm:py-12 sm:pt-4">
       {productJsonLd ? (
         <script
@@ -223,5 +242,6 @@ export default async function ProductPage({ params }: PageProps) {
         </div>
       </div>
     </main>
+    </>
   );
 }

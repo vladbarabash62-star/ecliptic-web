@@ -44,6 +44,7 @@ export default function SwipeHomeGesture() {
     const clearDragStyle = () => {
       document.documentElement.style.removeProperty("--swipe-home-delta");
       document.documentElement.style.removeProperty("--swipe-home-direction");
+      document.documentElement.style.removeProperty("--swipe-home-start");
       document.documentElement.classList.remove("swipe-home-dragging", "swipe-home-cancel");
     };
 
@@ -71,6 +72,7 @@ export default function SwipeHomeGesture() {
       document.documentElement.classList.add("swipe-home-dragging");
       document.documentElement.classList.remove("swipe-home-cancel");
       document.documentElement.style.setProperty("--swipe-home-direction", deltaX < 0 ? "-1" : "1");
+      document.documentElement.style.setProperty("--swipe-home-start", deltaX < 0 ? "100vw" : "-100vw");
       document.documentElement.style.setProperty(
         "--swipe-home-delta",
         `${Math.sign(deltaX) * Math.min(Math.abs(deltaX), window.innerWidth)}px`
@@ -89,6 +91,7 @@ export default function SwipeHomeGesture() {
       const shouldNavigate = Math.abs(deltaX) > Math.min(180, window.innerWidth * 0.28) && deltaY < 96 && elapsed < 1400;
       if (shouldNavigate) {
         document.documentElement.style.setProperty("--swipe-home-direction", deltaX < 0 ? "-1" : "1");
+        document.documentElement.style.setProperty("--swipe-home-start", deltaX < 0 ? "100vw" : "-100vw");
         document.documentElement.style.setProperty(
           "--swipe-home-delta",
           `${Math.sign(deltaX) * window.innerWidth}px`

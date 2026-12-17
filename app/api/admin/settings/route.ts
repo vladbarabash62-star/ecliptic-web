@@ -23,6 +23,7 @@ export async function POST(request: Request) {
       revalidateTag(SITE_SETTINGS_CACHE_TAG, { expire: 0 });
       revalidatePath("/", "page");
       revalidatePath("/", "layout");
+      revalidatePath("/products/[slug]", "page");
       return NextResponse.json({ ok: true, saved: true, settings });
     } catch {
       return NextResponse.json(

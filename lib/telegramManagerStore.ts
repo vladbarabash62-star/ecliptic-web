@@ -5,6 +5,9 @@ import { hasCloudflareState, readCloudflareState, writeCloudflareState } from ".
 const MANAGER_CHAT_FALLBACK = "telegram-manager-chat-v1";
 const MANAGER_CHAT_BLOB = "customers/telegram-manager-chat-v1.json";
 const MANAGER_USERNAME = "ecliptic_store_pmr";
+const MANAGER_CHAT_CACHE_TTL_MS = 10 * 60 * 1000;
+let cachedBusinessManagerChatId = 0;
+let cachedBusinessManagerChatAt = 0;
 
 type ManagerChatStore = {
   chatId?: number;
@@ -46,9 +49,11 @@ export async function rememberManagerChat(username: string | undefined, chatId: 
 
 export async function rememberBusinessManagerChat(chatId: number | undefined) {
   if (!Number.isFinite(Number(chatId))) return false;
+  const normalizedChatId = Number(chatId);
+  if (cachedBusinessManagerChatId === normalizedChatId && Date.now() - cachedBusinessManagerChatAt < MANAGER_CHAT_CACHE_TTL_MS) return true;
 
   const nextStore = {
-    chatId: Number(chatId),
+    chatId: normalizedChatId,
     username: MANAGER_USERNAME,
     updatedAt: new Date().toISOString(),
     version: 1,
@@ -56,10 +61,14 @@ export async function rememberBusinessManagerChat(chatId: number | undefined) {
 
   if (hasCloudflareState()) {
     await writeCloudflareState(MANAGER_CHAT_FALLBACK, nextStore);
+    cachedBusinessManagerChatId = normalizedChatId;
+    cachedBusinessManagerChatAt = Date.now();
     return true;
   }
   await writeAdminFallback(MANAGER_CHAT_FALLBACK, nextStore);
   await writeBlobJson(MANAGER_CHAT_BLOB, nextStore).catch(() => undefined);
+  cachedBusinessManagerChatId = normalizedChatId;
+  cachedBusinessManagerChatAt = Date.now();
   return true;
 }
 
