@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import SantaFlyby from "./SantaFlyby";
 
 type SnowLayerProps = { layer: "behind" | "in-front" };
 
@@ -138,7 +137,6 @@ export default function WinterAtmosphere() {
   return (
     <>
       <SnowLayer layer="behind" />
-      <SantaFlyby />
       <SnowLayer layer="in-front" />
     </>
   );

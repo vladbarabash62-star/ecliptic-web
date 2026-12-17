@@ -646,59 +646,6 @@ main {
   opacity: 0.88;
 }
 
-.santa-flyby {
-  position: fixed;
-  z-index: 8;
-  top: clamp(100px, 19vh, 185px);
-  left: 0;
-  width: min(62vw, 790px);
-  min-width: 320px;
-  pointer-events: none;
-  opacity: 0.86;
-  will-change: transform;
-  animation: santa-fly-across 10s linear both;
-}
-
-.santa-flyby img {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
-.santa-gift-drop {
-  position: fixed;
-  z-index: 20;
-  pointer-events: none;
-  filter: drop-shadow(0 4px 8px rgba(255, 255, 255, 0.32));
-  will-change: transform, opacity;
-  animation: santa-gift-fall 1.45s cubic-bezier(0.22, 0.55, 0.52, 1) both;
-}
-
-@keyframes santa-fly-across {
-  from { transform: translate3d(100vw, 0, 0); }
-  to { transform: translate3d(calc(-100% - 100vw), 0, 0); }
-}
-
-@keyframes santa-gift-fall {
-  0% { transform: translate3d(0, 0, 0) scale(0.55) rotate(0deg); opacity: 0; }
-  12% { opacity: 1; }
-  100% { transform: translate3d(18px, calc(100vh + 80px), 0) scale(1) rotate(520deg); opacity: 0.92; }
-}
-
-@media (max-width: 767px) {
-  .santa-flyby {
-    top: clamp(95px, 21vh, 185px);
-    width: min(82vw, 520px);
-    min-width: 260px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .santa-flyby,
-  .santa-gift-drop {
-    animation: none !important;
-  }
-}
 
 .is-telegram-webapp .contact-float {
   bottom: max(18px, env(safe-area-inset-bottom));
