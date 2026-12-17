@@ -2,35 +2,28 @@ export default function SantaHat() {
   return (
     <svg
       aria-hidden="true"
-      viewBox="0 0 128 112"
-      className="pointer-events-none absolute -right-5 -top-7 z-10 h-[76px] w-[84px] -rotate-[8deg] drop-shadow-[0_5px_5px_rgba(0,0,0,0.45)] sm:-right-7 sm:-top-9 sm:h-[92px] sm:w-[102px]"
+      viewBox="40 130 650 520"
+      className="pointer-events-none absolute -right-8 -top-10 z-10 h-[124px] w-[156px] [transform:scaleX(-1)] sm:-right-10 sm:-top-12 sm:h-[142px] sm:w-[178px]"
       focusable="false"
     >
-      <defs>
-        <linearGradient id="santa-hat-red" x1="29" y1="15" x2="96" y2="78" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#ff3445" />
-          <stop offset="1" stopColor="#c90020" />
-        </linearGradient>
-        <linearGradient id="santa-hat-fur" x1="38" y1="47" x2="91" y2="82" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#fff" />
-          <stop offset="1" stopColor="#e7edf4" />
-        </linearGradient>
-      </defs>
-      <path
-        d="M13 66C22 42 43 18 72 8c13-5 25 1 29 13 4 12-2 24 0 36 2 9 8 15 16 21-8 8-19 10-30 5-25-11-48-16-74-7Z"
-        fill="url(#santa-hat-red)"
-        stroke="#8f0018"
-        strokeWidth="2"
-      />
-      <path
-        d="M12 60c8-8 18-12 30-12 21 0 43 11 67 28-2 10-8 16-17 15-5 0-9-3-13-6-18-12-38-18-57-15-7 1-12-3-10-10Z"
-        fill="url(#santa-hat-fur)"
-        stroke="#d9e0e8"
-        strokeWidth="2"
-        strokeLinejoin="round"
-      />
-      <path d="M110 77c8 1 14 8 13 16-1 8-8 13-16 12-8-1-13-8-12-16 1-8 7-13 15-12Z" fill="#f7f9fc" stroke="#d9e0e8" strokeWidth="2" />
-      <path d="M20 60c8-5 15-7 23-6" fill="none" stroke="#fff" strokeLinecap="round" strokeOpacity=".45" strokeWidth="3" />
+      <g stroke="#151515" strokeLinejoin="round" strokeWidth="3">
+        <path
+          d="M139 520c8-64 20-123 32-185 12-68 18-127 49-167 29-38 77-55 130-52 57 3 111 24 160 51 46 26 77 58 97 96-17-8-36-12-55-8-58 13-117 48-180 83-77 43-149 86-233 125Z"
+          fill="#ef0016"
+        />
+        <path
+          d="M190 488c-8-15 2-29 19-37-8-13 2-27 18-31-8-15 4-28 20-29-4-15 8-26 25-25-2-16 12-25 29-20 1-17 16-23 32-15 7-15 23-17 37-6 11-14 28-12 40 0 15-12 32-7 42 8 17-8 33 0 39 17 18-5 31 7 29 25 19-1 30 13 22 29 19 6 23 22 7 33 12 15 5 31-13 34 4 19-11 31-28 22-7 18-26 23-40 7-13 16-32 14-43-3-15 14-33 8-42-10-15 11-32 4-41-15-16 10-33 2-41-18-17 8-32-2-39-19-18 6-31-7-35-25-17 5-30-10-26-27-17 1-27-14-17-29Z"
+          fill="#fff"
+        />
+        <path
+          d="M100 531c-23-8-39 2-39 19-16 2-23 16-17 29-13 11-10 28 2 35-3 18 10 30 25 27 7 17 24 22 37 12 13 13 31 9 37-6 17 2 28-11 23-26 15-8 17-25 4-36 6-16-4-29-20-30-9-17-32-23-52-24Z"
+          fill="#fff"
+        />
+        <path
+          d="M196 474c-5-13 3-24 17-30-5-12 4-22 18-24-3-12 7-21 20-21-1-12 9-20 23-17 2-12 13-18 26-13 4-13 17-17 29-9 8-11 21-11 31-2 11-10 24-7 32 4 12-8 25-3 31 9 14-5 26 2 28 16 15-1 24 10 18 24 15 5 18 17 6 26 9 12 4 24-10 27 3 15-9 25-22 17-5 14-21 18-31 5-11 13-25 12-34-1-12 11-25 6-32-7-12 9-25 3-32-12-12 8-25 2-31-15-13 7-25-2-29-16-14 5-24-5-27-19-13 3-23-8-20-21-13 0-20-11-12-21Z"
+          fill="#fff"
+        />
+      </g>
     </svg>
   );
 }
