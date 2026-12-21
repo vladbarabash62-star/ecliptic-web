@@ -26,3 +26,9 @@ for (const [message, slug] of [
 assert.equal(identify('батон'), undefined);
 assert.equal(isStandaloneTelegramQuery('BP в стандоффе', Object.values(aliases).flat()), true);
 assert.equal(isStandaloneTelegramQuery('я вчера играл в стандоффе', Object.values(aliases).flat()), false);
+
+for (const message of ['вот', 'Вот', 'на вот', 'На Вот', 'вот куплю']) {
+  assert.equal(identify(message), undefined, message);
+  assert.equal(isStandaloneTelegramQuery(message, Object.values(aliases).flat()), false, message);
+}
+assert.equal(identify('wot'), 'world-of-tanks');

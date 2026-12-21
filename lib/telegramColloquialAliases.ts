@@ -250,7 +250,6 @@ export const TELEGRAM_COLLOQUIAL_ALIASES: Record<string, string[]> = {
     "мир танков",
     "танки",
     "танков",
-    "вот",
     "wot",
     "world of tanks",
     "блиц",
