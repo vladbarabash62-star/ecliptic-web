@@ -21,7 +21,7 @@ export default async function AccountPage() {
   const user = await getCustomerUserFromCookies();
   const [orders, products, referral] = await Promise.all([
     user ? getCustomerOrders(user.id) : Promise.resolve([]),
-    getProducts({ cached: true }).catch(() => []),
+    user ? getProducts({ cached: true }).catch(() => []) : Promise.resolve([]),
     user ? getCustomerReferralInfo(user.id, SITE_URL) : Promise.resolve(null),
   ]);
   const productNames = new Map(products.map((product) => [product.slug, product.name]));

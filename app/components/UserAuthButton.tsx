@@ -65,9 +65,9 @@ export default function UserAuthButton({ initialUser = null }: UserAuthButtonPro
     return user.name || user.username || user.email || "Профиль";
   }, [user]);
 
-  async function refreshUser() {
+  async function refreshUser(force = false) {
     try {
-      const nextUser = await getClientCustomerUser(true);
+      const nextUser = await getClientCustomerUser(force);
       setUser(nextUser);
       persistAuthUser(nextUser);
     } finally {
@@ -89,7 +89,7 @@ export default function UserAuthButton({ initialUser = null }: UserAuthButtonPro
         setReferralCode("");
       }
     }, 0);
-    const handleAuthChange = () => void refreshUser();
+    const handleAuthChange = () => void refreshUser(true);
     window.addEventListener("ecliptic-auth-changed", handleAuthChange);
     return () => {
       window.clearTimeout(startTimer);

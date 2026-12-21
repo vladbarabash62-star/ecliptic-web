@@ -80,6 +80,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: false, saved: false, error: "Products storage unavailable" }, { status: 503 });
     }
     revalidateTag(PRODUCTS_CACHE_TAG, { expire: 0 });
+    revalidatePath("/api/catalog");
     revalidatePath("/", "page");
     revalidatePath("/", "layout");
     for (const product of products) {
@@ -96,6 +97,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: false, saved: false, error: "Products storage unavailable" }, { status: 503 });
     }
     revalidateTag(PRODUCTS_CACHE_TAG, { expire: 0 });
+    revalidatePath("/api/catalog");
     revalidatePath("/", "page");
     revalidatePath("/", "layout");
     for (const product of products) {
@@ -111,6 +113,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: false, saved: false, error: "Products storage unavailable" }, { status: 503 });
     }
     revalidateTag(PRODUCTS_CACHE_TAG, { expire: 0 });
+    revalidatePath("/api/catalog");
     revalidatePath("/", "page");
     revalidatePath("/", "layout");
     return NextResponse.json({ ok: true, saved: true, restored: "product-storage" });

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { withOptimizedProductsImages } from "../../../lib/optimizedImages";
-import { getProducts } from "../../../lib/productStore";
+import { getPublicProducts } from "../../../lib/publicProducts";
 import type { Product, ProductOffer } from "../../../lib/products";
 
 export const runtime = "nodejs";
@@ -51,7 +51,7 @@ export async function GET() {
 
   if (!publicProductsInFlight) {
     publicProductsInFlight = (async () => {
-      const products = withOptimizedProductsImages(await getProducts({ cached: true }));
+      const products = withOptimizedProductsImages(await getPublicProducts());
       return { ok: true as const, products: products.map(publicProduct) };
     })().finally(() => {
       publicProductsInFlight = null;

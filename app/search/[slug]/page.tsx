@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getProductBySlug } from "../../../lib/productStore";
+import { getPublicProducts } from "../../../lib/publicProducts";
 import { landingPageUrl, seoLandingPages, seoLandingPageShouldBeIndexed, type SeoLandingPage } from "../../../lib/seoLandingPages";
 import { SITE_NAME, SITE_URL, stringifyJsonLd } from "../../../lib/seo";
 
@@ -74,7 +74,7 @@ export default async function SearchLandingPage({ params }: SearchLandingPagePro
 
   if (!page) notFound();
 
-  const product = page.productSlug ? await getProductBySlug(page.productSlug) : null;
+  const product = page.productSlug ? (await getPublicProducts()).find((item) => item.slug === page.productSlug) : null;
   const jsonLd = buildSearchPageJsonLd(page);
 
   return (

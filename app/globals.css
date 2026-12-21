@@ -231,7 +231,7 @@ html {
     display: block;
     width: 100%;
     height: clamp(50px, 4.3vw, 120px);
-    background-image: url("/holiday-garland-desktop-tile.png");
+    background-image: url("/holiday-garland-desktop-tile-v1.webp");
     background-position: left top;
     background-repeat: repeat-x;
     background-size: auto 100%;

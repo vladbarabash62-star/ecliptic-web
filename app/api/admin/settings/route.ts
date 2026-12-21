@@ -21,6 +21,7 @@ export async function POST(request: Request) {
     try {
       const settings = await saveSiteSettings(body.settings);
       revalidateTag(SITE_SETTINGS_CACHE_TAG, { expire: 0 });
+      revalidatePath("/api/catalog");
       revalidatePath("/", "page");
       revalidatePath("/", "layout");
       revalidatePath("/products/[slug]", "page");

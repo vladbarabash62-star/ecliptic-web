@@ -270,14 +270,14 @@ export default function FloatingReferralStar() {
     return shouldShowOnCurrentPage(pathname || "/");
   }, [isLocationReady, pathname]);
 
-  async function refreshUser() {
-    setUser(await getClientCustomerUser(true));
+  async function refreshUser(force = false) {
+    setUser(await getClientCustomerUser(force));
   }
 
   useEffect(() => {
     const refreshTimer = window.setTimeout(() => void refreshUser(), 0);
 
-    const handleAuthChange = () => void refreshUser();
+    const handleAuthChange = () => void refreshUser(true);
     window.addEventListener("ecliptic-auth-changed", handleAuthChange);
     return () => {
       window.clearTimeout(refreshTimer);
@@ -311,13 +311,18 @@ export default function FloatingReferralStar() {
     motion.lastScrollY = window.scrollY;
     motion.lastFrameAt = 0;
 
-    const measure = () => {
+    const readSize = () => {
       const rect = buttonRef.current?.getBoundingClientRect();
       return {
         width: Math.max(window.innerWidth < 700 ? 70 : 116, rect?.width || (window.innerWidth < 700 ? 86 : 142)),
         height: Math.max(window.innerWidth < 700 ? 98 : 148, rect?.height || (window.innerWidth < 700 ? 112 : 166)),
       };
     };
+    let size = readSize();
+    let blockers = window.innerWidth < 760 ? [] : visibleRects(BLOCKER_SELECTOR);
+    const measure = () => size;
+    const resizeObserver = new ResizeObserver(() => { size = readSize(); });
+    if (buttonRef.current) resizeObserver.observe(buttonRef.current);
 
     const chooseTarget = (force = false) => {
       const { width, height } = measure();
@@ -379,6 +384,11 @@ export default function FloatingReferralStar() {
         return;
       }
 
+      if (motion.lastFrameAt && time - motion.lastFrameAt < 32) {
+        frameRef.current = window.requestAnimationFrame(tick);
+        return;
+      }
+
       const { width, height } = measure();
       if (!motion.nextTargetAt || time > motion.nextTargetAt) chooseTarget();
 
@@ -411,7 +421,7 @@ export default function FloatingReferralStar() {
       const renderX = clamp(nextX, margin, window.innerWidth - width - margin);
       const renderY = clamp(nextY, 76, window.innerHeight - height - bottomInset);
 
-      if (isSafePosition(renderX, renderY, width, height)) {
+      if (isSafePosition(renderX, renderY, width, height, blockers)) {
         motion.x = renderX;
         motion.y = renderY;
         motion.lastSafeX = renderX;
@@ -425,7 +435,7 @@ export default function FloatingReferralStar() {
           chooseTarget();
           motion.lastRecoveryAt = time;
         }
-        const currentIsSafe = isSafePosition(motion.x, motion.y, width, height);
+        const currentIsSafe = isSafePosition(motion.x, motion.y, width, height, blockers);
         if (!currentIsSafe) {
           motion.x = renderX;
           motion.y = renderY;
@@ -439,7 +449,11 @@ export default function FloatingReferralStar() {
       frameRef.current = window.requestAnimationFrame(tick);
     };
 
-    const onResize = () => chooseTarget(true);
+    const onResize = () => {
+      size = readSize();
+      blockers = window.innerWidth < 760 ? [] : visibleRects(BLOCKER_SELECTOR);
+      chooseTarget(true);
+    };
 
     const startTimer = window.setTimeout(() => {
       chooseTarget(true);
@@ -453,6 +467,7 @@ export default function FloatingReferralStar() {
       cancelled = true;
       window.clearTimeout(startTimer);
       if (frameRef.current) window.cancelAnimationFrame(frameRef.current);
+      resizeObserver.disconnect();
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onResize);
     };

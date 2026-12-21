@@ -91,6 +91,14 @@ export async function proxy(request: NextRequest) {
   if (!secretPath) return preparePageResponse(request, NextResponse.next());
 
   const secretRoot = `/${secretPath}`;
+  // Public routes do not need the admin cookie hashes.
+  if (
+    pathname !== "/admin-access" && pathname !== "/admin-access/products" &&
+    pathname !== secretRoot && pathname !== `${secretRoot}/products` &&
+    pathname !== "/admin" && !pathname.startsWith("/admin/") &&
+    pathname !== "/api/admin" && !pathname.startsWith("/api/admin/")
+  ) return preparePageResponse(request, NextResponse.next());
+
   const expectedGate = await createAdminGateValue(request, secretPath);
   const hasAdminGate = request.cookies.get(ADMIN_COOKIE)?.value === expectedGate;
   const expectedSession = await createAdminSessionValue(request);

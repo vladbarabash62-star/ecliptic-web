@@ -32,7 +32,11 @@ function SnowLayer({ layer }: SnowLayerProps) {
 
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const onVisibilityChange = () => {
-      if (document.visibilityState === "visible") lastFrame = 0;
+      window.cancelAnimationFrame(frame);
+      lastFrame = 0;
+      if (document.visibilityState === "visible" && !reducedMotion.matches) {
+        frame = window.requestAnimationFrame(animate);
+      }
     };
 
     function resize() {
@@ -65,6 +69,10 @@ function SnowLayer({ layer }: SnowLayerProps) {
           crystal: size > (layer === "in-front" ? 1.5 : 1.9) && Math.random() > 0.28,
         };
       });
+      if (reducedMotion.matches) {
+        context!.clearRect(0, 0, width, height);
+        flakes.forEach((flake) => drawFlake(flake, 0));
+      }
     }
 
     function drawFlake(flake: (typeof flakes)[number], delta: number) {
@@ -120,13 +128,17 @@ function SnowLayer({ layer }: SnowLayerProps) {
     }
 
     resize();
-    frame = window.requestAnimationFrame(animate);
+    if (!reducedMotion.matches && document.visibilityState === "visible") {
+      frame = window.requestAnimationFrame(animate);
+    }
     window.addEventListener("resize", resize, { passive: true });
     document.addEventListener("visibilitychange", onVisibilityChange);
+    reducedMotion.addEventListener("change", onVisibilityChange);
     return () => {
       window.cancelAnimationFrame(frame);
       window.removeEventListener("resize", resize);
       document.removeEventListener("visibilitychange", onVisibilityChange);
+      reducedMotion.removeEventListener("change", onVisibilityChange);
     };
   }, [layer]);
 

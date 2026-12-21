@@ -57,7 +57,6 @@ export default function SwipeHomeGesture() {
       startX = touch.clientX;
       startY = touch.clientY;
       startTime = Date.now();
-      router.prefetch("/");
     };
 
     const handleTouchMove = (event: TouchEvent) => {

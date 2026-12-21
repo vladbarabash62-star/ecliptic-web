@@ -4,7 +4,7 @@ export default function SiteGarland() {
   return (
     <div className="site-garland w-full shrink-0">
       <Image
-        src="/holiday-garland-mobile.png"
+        src="/holiday-garland-mobile-v1.webp"
         alt=""
         aria-hidden="true"
         width={1408}
