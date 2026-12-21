@@ -719,9 +719,14 @@ async function sendOrderInstructions(
   productData?: Product,
   offerLabel?: string,
   suppressWelcome = false,
-  skipTypingDelay = false
+  replyNotBefore?: number
 ) {
-  if (!skipTypingDelay) await showTyping(chatId, businessConnectionId);
+  if (replyNotBefore !== undefined) {
+    const remaining = replyNotBefore - Date.now();
+    if (remaining > 0) await sleep(remaining);
+  } else {
+    await showTyping(chatId, businessConnectionId);
+  }
   const category = extractOrderCategory(orderMessage);
   const product = extractOrderProduct(orderMessage);
   const displayCategory = category.value === "не указан" ? productData?.name || category.value : category.value;
@@ -971,6 +976,7 @@ async function queuePaymentScreenshot(message: TelegramMessage, pending: Pending
 async function handleDecision(update: TelegramUpdate) {
   const callback = update.callback_query;
   const data = callback?.data || "";
+  if (!callback || !/^pay:(approve|reject):/.test(data)) return false;
   const managerChatId = await getManagerChatId();
   const callbackChatId = String(callback?.message?.chat?.id || "");
   if (!callback || callbackChatId !== String(managerChatId)) return false;
@@ -1002,6 +1008,7 @@ async function handleDecision(update: TelegramUpdate) {
 }
 
 export async function processTelegramPaymentUpdate(update: TelegramUpdate) {
+  const receivedAt = Date.now();
   const botToken = token();
   if (!botToken) return NextResponse.json({ ok: false, error: "TELEGRAM_BOT_TOKEN is not configured" }, { status: 500 });
   const connectionUpdate = update.business_connection;
@@ -1037,9 +1044,17 @@ export async function processTelegramPaymentUpdate(update: TelegramUpdate) {
     await noteTelegramChatActivity(message.chat.id).catch(() => undefined);
     return NextResponse.json({ ok: true, ignored: "outgoing" });
   }
-  const businessConnection = message.business_connection_id
-    ? await refreshBusinessConnection(message.business_connection_id).catch(() => undefined)
-    : undefined;
+  const incomingOrderCode = message.text && !message.photo?.length && !message.document?.file_id
+    ? extractOrderCode(message.text)
+    : "";
+  const [businessConnection, earlyPayment] = await Promise.all([
+    message.business_connection_id
+      ? refreshBusinessConnection(message.business_connection_id).catch(() => undefined)
+      : Promise.resolve(undefined),
+    incomingOrderCode && message.text
+      ? resolveOrderPayment(message.text, incomingOrderCode)
+      : Promise.resolve(undefined),
+  ]);
   if (businessConnection?.user_chat_id) {
     await rememberBusinessManagerChat(businessConnection.user_chat_id).catch(() => undefined);
     // A manual message from the connected business account is not a customer
@@ -1062,9 +1077,42 @@ export async function processTelegramPaymentUpdate(update: TelegramUpdate) {
   await rememberManagerChat(message.from?.username, message.chat.id).catch(() => undefined);
   if (message.text?.trim() && !message.photo?.length && !message.document?.file_id) {
     const orderCode = extractOrderCode(message.text);
-    let resolvedPayment = orderCode
-      ? await resolveOrderPayment(message.text, orderCode)
-      : await resolveProductRequest(message.text);
+    if (orderCode) {
+      // Resolve the order and reserve the welcome concurrently. Context and
+      // activity writes can follow the reply without delaying payment details.
+      const [payment, shouldWelcome] = await Promise.all([
+        earlyPayment ? Promise.resolve(earlyPayment) : resolveOrderPayment(message.text, orderCode),
+        claimWelcomeWithin(message.chat.id).catch(() => true),
+      ]);
+      const replied = await sendOrderInstructions(
+        message.chat.id, message.text, message.business_connection_id,
+        payment.amount, payment.hasPayment, payment.product, payment.offerLabel,
+        !shouldWelcome, receivedAt + DEFAULT_AUTO_REPLY_DELAY_MS
+      );
+      if (payment.product) {
+        await saveTelegramProductContext(message.chat.id, {
+          productSlug: payment.product.slug,
+          offerLabel: payment.offerLabel || "",
+          amount: payment.amount || "",
+          sitePrice: payment.sitePrice,
+          sourceMessage: message.text,
+        }).catch(() => undefined);
+      }
+      if (replied && payment.hasPayment) {
+        await savePendingTelegramOrder({
+          chatId: message.chat.id,
+          businessConnectionId: message.business_connection_id,
+          orderCode,
+          amount: payment.amount,
+          orderMessage: message.text,
+          createdAt: new Date().toISOString(),
+        });
+        await markTelegramChatOrder(message.chat.id).catch(() => undefined);
+      }
+      await noteTelegramChatActivity(message.chat.id).catch(() => undefined);
+      return NextResponse.json({ ok: true, replied, awaitingPayment: replied });
+    }
+    let resolvedPayment = await resolveProductRequest(message.text);
 
     // Keep a short-lived product context for this chat. It helps with natural
     // follow-ups such as "сколько?", "ссылка" or "да", without letting an old
@@ -1161,8 +1209,7 @@ export async function processTelegramPaymentUpdate(update: TelegramUpdate) {
             true,
             resolvedPayment.product,
             resolvedPayment.offerLabel,
-            !(await claimWelcomeWithin(message.chat.id).catch(() => true)),
-            false
+            !(await claimWelcomeWithin(message.chat.id).catch(() => true))
           )
         : isManagerOnlyProduct
           ? await sendOrderInstructions(
@@ -1173,8 +1220,7 @@ export async function processTelegramPaymentUpdate(update: TelegramUpdate) {
               false,
               resolvedPayment.product,
               undefined,
-              !(await claimWelcomeWithin(message.chat.id).catch(() => true)),
-              false
+              !(await claimWelcomeWithin(message.chat.id).catch(() => true))
             )
         : await sendPriceAnswer(message.chat.id, resolvedPayment, message.business_connection_id);
       if (replied && shouldSendPaymentDetails) {
@@ -1214,8 +1260,7 @@ export async function processTelegramPaymentUpdate(update: TelegramUpdate) {
       resolvedPayment.hasPayment,
       resolvedPayment.product,
       resolvedPayment.offerLabel,
-      !(await claimWelcomeWithin(message.chat.id).catch(() => true)),
-      false
+      !(await claimWelcomeWithin(message.chat.id).catch(() => true))
     );
     if (replied && resolvedPayment.hasPayment) {
       await savePendingTelegramOrder({
