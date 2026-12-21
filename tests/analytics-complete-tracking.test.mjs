@@ -12,8 +12,8 @@ const analyticsWorker = readFileSync(join(rootDir, "cloudflare", "analytics", "w
 
 assert.match(publicApi, /checkRateLimit\("analytics", 5000, 60\)/);
 assert.match(publicApi, /HINCRBY", ANALYTICS_TOTALS_KEY, "total", "1"/);
-assert.match(publicApi, /HINCRBY", ANALYTICS_ACTIONS_KEY, type, "1"/);
-assert.match(publicApi, /HINCRBY", ANALYTICS_PRODUCTS_KEY, product, "1"/);
+assert.match(publicApi, /HINCRBY", ANALYTICS_ACTIONS_KEY, event\.type, "1"/);
+assert.match(publicApi, /HINCRBY", ANALYTICS_PRODUCTS_KEY, event\.product, "1"/);
 assert.match(publicApi, /ipAddress = forwardedFor \|\| realIp \|\| undefined/);
 assert.match(publicApi, /ipAddress,/);
 

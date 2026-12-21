@@ -3,7 +3,7 @@ import { unstable_cache } from "next/cache";
 import { defaultSiteSettings, normalizeSiteSettings, type SiteSettings } from "./siteSettingsDefaults";
 import { readAdminFallback, writeAdminFallback } from "./adminFallbackStore";
 import { readBlobJson, writeBlobJson } from "./blobJsonStore";
-import { LOCAL_SETTINGS_SEED, readLocalBackupSeed } from "./localBackupSeed";
+import { LOCAL_SETTINGS_SEED, readLocalBackupSeed, writeLocalBackupSeed } from "./localBackupSeed";
 import { hasCloudflareState, readCloudflareState, writeCloudflareState } from "./cloudflareStateStore";
 
 const SITE_SETTINGS_KEY = "ecliptic:site:settings";
@@ -52,6 +52,10 @@ const readCachedSiteSettings = unstable_cache(
 
 export async function saveSiteSettings(nextSettings: SiteSettings) {
   const settings = normalizeSiteSettings(nextSettings);
+  if (!process.env.VERCEL && !hasCloudflareState() && !process.env.BLOB_READ_WRITE_TOKEN) {
+    await writeLocalBackupSeed(LOCAL_SETTINGS_SEED, settings);
+    return settings;
+  }
 
   if (hasCloudflareState()) {
     await writeCloudflareState(SITE_SETTINGS_FALLBACK_KEY, settings);

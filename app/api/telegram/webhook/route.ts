@@ -12,7 +12,6 @@ import {
   saveTelegramAccountNoticeTemplate,
   saveTelegramCustomEmojiIds,
 } from "../../../../lib/telegramCustomEmojiStore";
-import { processTelegramPaymentUpdate } from "../payment-webhook/route";
 import {
   clearTelegramStarsDraft,
   getTelegramStarsDraft,
@@ -222,7 +221,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false }, { status: 403 });
   }
 
-  const update = await request.json().catch(() => ({})) as TelegramUpdate;
+  const update = await request.json().catch(() => null) as TelegramUpdate | null;
+  if (!update || typeof update !== "object" || Array.isArray(update)) {
+    return NextResponse.json({ ok: true, ignored: true });
+  }
   const isRelevantUpdate =
     typeof update.message?.text === "string" ||
     Boolean(update.callback_query || update.business_connection || update.business_message);
@@ -231,6 +233,7 @@ export async function POST(request: Request) {
   const token = botToken();
   if (!token) return NextResponse.json({ ok: false }, { status: 500 });
   if (update.business_connection || update.business_message || update.callback_query?.data?.startsWith("pay:")) {
+    const { processTelegramPaymentUpdate } = await import("../payment-webhook/route");
     return processTelegramPaymentUpdate(update as never);
   }
   const callback = update.callback_query;

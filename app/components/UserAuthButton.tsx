@@ -2,7 +2,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { getClientCustomerUser, type CustomerUser } from "../../lib/clientCustomerUser";
 
 const AUTH_USER_KEY = "ecliptic_authenticated_user_v1";
@@ -115,20 +115,12 @@ export default function UserAuthButton({ initialUser = null }: UserAuthButtonPro
     return () => window.removeEventListener("ecliptic-open-auth", openAuth);
   }, [user, referralCode]);
 
-  useEffect(() => {
-    const openTelegramAuth = () => {
-      if (!user) void authorizeTelegram();
-    };
-    window.addEventListener("ecliptic-open-telegram-auth", openTelegramAuth);
-    return () => window.removeEventListener("ecliptic-open-telegram-auth", openTelegramAuth);
-  }, [user, referralCode]);
-
   function openAuthModal() {
     trackAuthEvent("auth_modal_open", { referralCode });
     setIsOpen(true);
   }
 
-  async function authorizeTelegram() {
+  const authorizeTelegram = useCallback(async () => {
     const webApp = (window as Window & { Telegram?: { WebApp?: AuthTelegramWebApp } }).Telegram?.WebApp;
     const telegramUser = webApp?.initDataUnsafe?.user;
 
@@ -182,7 +174,15 @@ export default function UserAuthButton({ initialUser = null }: UserAuthButtonPro
     } finally {
       setIsBusy(false);
     }
-  }
+  }, [referralCode]);
+
+  useEffect(() => {
+    const openTelegramAuth = () => {
+      if (!user) void authorizeTelegram();
+    };
+    window.addEventListener("ecliptic-open-telegram-auth", openTelegramAuth);
+    return () => window.removeEventListener("ecliptic-open-telegram-auth", openTelegramAuth);
+  }, [user, authorizeTelegram]);
 
   return (
     <>

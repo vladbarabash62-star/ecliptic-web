@@ -1,7 +1,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { readLocalBackupSeed } from "./localBackupSeed";
+import { readLocalBackupSeed, writeLocalBackupSeed } from "./localBackupSeed";
 
 const FALLBACK_DIR = join(tmpdir(), "ecliptic-store");
 
@@ -21,12 +21,19 @@ function filePath(name: string) {
   return join(FALLBACK_DIR, `${name}.json`);
 }
 
+const localSeeds: Record<string, string> = {
+  "customer-store-v1": "customers/store-v1.json",
+  "telegram-login-v1": "customers/telegram-login-v1.json",
+  "telegram-manager-chat-v1": "customers/telegram-manager-chat-v1.json",
+  "telegram-account-safety-emojis-v1": "customers/telegram-account-safety-emojis-v1.json",
+};
+
 export async function readAdminFallback<T>(name: string): Promise<T | null> {
   const memory = memoryStore();
   if (memory[name]) return memory[name] as T;
 
-  if (name === "customer-store-v1") {
-    const seed = await readLocalBackupSeed<T>("customers/store-v1.json");
+  if (localSeeds[name]) {
+    const seed = await readLocalBackupSeed<T>(localSeeds[name]);
     if (seed) {
       memory[name] = seed;
       return seed;
@@ -46,6 +53,11 @@ export async function readAdminFallback<T>(name: string): Promise<T | null> {
 export async function writeAdminFallback(name: string, value: unknown) {
   const memory = memoryStore();
   memory[name] = value;
+
+  if (!process.env.VERCEL && !process.env.BLOB_READ_WRITE_TOKEN && !process.env.CLOUDFLARE_ANALYTICS_URL && localSeeds[name]) {
+    await writeLocalBackupSeed(localSeeds[name], value);
+    return;
+  }
 
   try {
     await mkdir(FALLBACK_DIR, { recursive: true });

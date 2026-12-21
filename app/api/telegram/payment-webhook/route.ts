@@ -421,38 +421,6 @@ type ResolvedOrderPayment = {
   quoteOnly?: boolean;
 };
 
-// Keep the reply policy explicit. Product offers can be edited in the admin,
-// but these service-level decisions should not change just because an offer
-// happens to be present or absent in storage.
-const PAYMENT_DETAILS_SLUGS = new Set([
-  "steam",
-  "telegram-premium",
-  "telegram-stars",
-  "telegram-accounts",
-  "sbp-payment",
-  "site-topups",
-  "spotify-premium",
-  "standoff-2",
-  "pubg-mobile",
-  "brawl-stars",
-  "roblox",
-  "mobile-legends",
-  "clash-of-clans",
-  "clash-royale",
-  "tiktok",
-  "world-of-tanks",
-  "free-fire",
-  "grand-mobile",
-  "black-russia",
-  "radmir-rp",
-  "amazing-rp",
-  "fortnite",
-  "youtube-premium",
-  "delta-force",
-  "cursor",
-  "playstation",
-]);
-
 const MANAGER_CONTACT_SLUGS = new Set([
   "minecraft",
   "chatgpt-plus",
@@ -749,7 +717,6 @@ async function sendOrderInstructions(
   paymentAmount?: string,
   hasPayment = false,
   productData?: Product,
-  sitePrice?: number,
   offerLabel?: string,
   suppressWelcome = false,
   skipTypingDelay = false
@@ -1153,7 +1120,6 @@ export async function processTelegramPaymentUpdate(update: TelegramUpdate) {
             contextPayment.amount,
             true,
             contextPayment.product,
-            contextPayment.sitePrice,
             contextPayment.offerLabel,
             !(await claimWelcomeWithin(message.chat.id).catch(() => true))
           );
@@ -1194,7 +1160,6 @@ export async function processTelegramPaymentUpdate(update: TelegramUpdate) {
             resolvedPayment.amount,
             true,
             resolvedPayment.product,
-            resolvedPayment.sitePrice,
             resolvedPayment.offerLabel,
             !(await claimWelcomeWithin(message.chat.id).catch(() => true)),
             false
@@ -1207,7 +1172,6 @@ export async function processTelegramPaymentUpdate(update: TelegramUpdate) {
               "",
               false,
               resolvedPayment.product,
-              undefined,
               undefined,
               !(await claimWelcomeWithin(message.chat.id).catch(() => true)),
               false
@@ -1249,7 +1213,6 @@ export async function processTelegramPaymentUpdate(update: TelegramUpdate) {
       resolvedPayment.amount,
       resolvedPayment.hasPayment,
       resolvedPayment.product,
-      resolvedPayment.sitePrice,
       resolvedPayment.offerLabel,
       !(await claimWelcomeWithin(message.chat.id).catch(() => true)),
       false

@@ -2,7 +2,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { readBlobJson, writeBlobJson } from "./blobJsonStore";
-import { LOCAL_ANALYTICS_SEED, readLocalBackupSeed } from "./localBackupSeed";
+import { LOCAL_ANALYTICS_SEED, readLocalBackupSeed, writeLocalBackupSeed } from "./localBackupSeed";
 import { isExcludedAnalyticsVisitor } from "./analyticsExclusions";
 
 export type AnalyticsEvent = {
@@ -60,6 +60,10 @@ async function readDiskEvents() {
 }
 
 async function writeDiskEvents(events: AnalyticsEvent[]) {
+  if (!process.env.VERCEL && !process.env.BLOB_READ_WRITE_TOKEN && !process.env.CLOUDFLARE_ANALYTICS_URL) {
+    await writeLocalBackupSeed(LOCAL_ANALYTICS_SEED, events.slice(0, MAX_FALLBACK_EVENTS));
+    return;
+  }
   try {
     await mkdir(FALLBACK_DIR, { recursive: true });
     await writeFile(FALLBACK_FILE, JSON.stringify(events.slice(0, MAX_FALLBACK_EVENTS)), "utf8");
@@ -78,6 +82,10 @@ export async function addFallbackAnalyticsEvents(events: AnalyticsEvent[]) {
   if (!memory.length) {
     const blobEvents = await readBlobJson<AnalyticsEvent[]>(ANALYTICS_BLOB).catch(() => null);
     if (Array.isArray(blobEvents)) memory.push(...blobEvents.slice(0, MAX_FALLBACK_EVENTS));
+    else {
+      const localEvents = await readLocalBackupSeed<AnalyticsEvent[]>(LOCAL_ANALYTICS_SEED);
+      if (Array.isArray(localEvents)) memory.push(...localEvents.slice(0, MAX_FALLBACK_EVENTS));
+    }
   }
 
   memory.unshift(...events.slice().reverse());
@@ -87,6 +95,10 @@ export async function addFallbackAnalyticsEvents(events: AnalyticsEvent[]) {
 }
 
 export async function readFallbackAnalyticsEvents() {
+  if (!process.env.VERCEL && !process.env.BLOB_READ_WRITE_TOKEN) {
+    const memory = fallbackMemory();
+    if (memory.length) return memory;
+  }
   const blobEvents = await readBlobJson<AnalyticsEvent[]>(ANALYTICS_BLOB).catch(() => null);
   if (Array.isArray(blobEvents)) {
     const memory = fallbackMemory();

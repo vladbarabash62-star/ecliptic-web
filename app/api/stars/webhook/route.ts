@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { safeEqual, validateAdminRequest } from "../../../../lib/security";
 import {
   answerStarsCallback,
   configureStarsWebhook,
@@ -16,12 +17,16 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 function secretMatches(request: Request) {
-  // This bot is protected by the manager chat ID below. Requiring a second
-  // secret here made Telegram delivery fail when the deployment secret changed.
-  return true;
+  const secret = process.env.STARS_WEBHOOK_SECRET;
+  return !secret || safeEqual(request.headers.get("x-telegram-bot-api-secret-token") || "", secret);
 }
 
-function adminId(update: any) {
+type StarsUpdate = {
+  callback_query?: { id: string; data?: string; from?: { id?: number }; message?: { message_id: number } };
+  message?: { from?: { id?: number }; chat?: { id?: number }; text?: string };
+};
+
+function adminId(update: StarsUpdate) {
   return update?.callback_query?.from?.id ?? update?.message?.from?.id;
 }
 
@@ -32,20 +37,23 @@ function menu() {
 }
 
 export async function GET(request: Request) {
+  const authError = await validateAdminRequest(request);
+  if (authError) return authError;
   const result = await configureStarsWebhook(request);
   return NextResponse.json(result, { status: result.ok ? 200 : 503 });
 }
 
 export async function POST(request: Request) {
   if (!secretMatches(request)) return NextResponse.json({ ok: false }, { status: 401 });
-  const update = await request.json().catch(() => null);
+  const update = await request.json().catch(() => null) as StarsUpdate | null;
   if (!update) return NextResponse.json({ ok: true });
 
   const chatId = adminId(update);
-  if (!isStarsAdmin(chatId)) return NextResponse.json({ ok: true });
+  if (chatId === undefined || !isStarsAdmin(chatId)) return NextResponse.json({ ok: true });
 
   const callback = update.callback_query;
   if (callback) {
+    if (!callback.id || !callback.message?.message_id) return NextResponse.json({ ok: true });
     await answerStarsCallback(callback.id);
     const data = String(callback.data || "");
     if (data === "stars:start") {

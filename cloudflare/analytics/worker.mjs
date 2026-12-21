@@ -59,7 +59,7 @@ function buildChartSnapshot(events) {
     const start = mondayKey(date);
     let week = weeks.get(start);
     if (!week) {
-      week = { start, days: Array.from({ length: 7 }, (_, index) => ({ date: "", events: 0, buys: 0, views: 0, visitors: new Set() })) };
+      week = { start, days: Array.from({ length: 7 }, () => ({ date: "", events: 0, buys: 0, views: 0, visitors: new Set() })) };
       const monday = new Date(`${start}T00:00:00.000Z`);
       week.days.forEach((day, index) => { const current = new Date(monday); current.setUTCDate(current.getUTCDate() + index); day.date = dayKey(current); });
       weeks.set(start, week);

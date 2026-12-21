@@ -8,7 +8,7 @@ import { buildProductStorage, getProducts } from "../../../../lib/productStore";
 import type { Product, ProductOffer } from "../../../../lib/products";
 import { getSiteSettings } from "../../../../lib/siteSettings";
 import { defaultSiteSettings } from "../../../../lib/siteSettingsDefaults";
-import { readCloudflareState } from "../../../../lib/cloudflareStateStore";
+import { hasCloudflareState, readCloudflareState } from "../../../../lib/cloudflareStateStore";
 import { validateAdminRequest } from "../../../../lib/security";
 import { getManagerChatId } from "../../../../lib/telegramManagerStore";
 import { getTelegramCustomEmojiIds } from "../../../../lib/telegramCustomEmojiStore";
@@ -69,7 +69,7 @@ async function recoverySnapshot() {
   const backup = await adminDataBackup();
   const storage: Record<string, string> = {};
   let cursor: string | undefined;
-  do {
+  while (process.env.BLOB_READ_WRITE_TOKEN) {
     const page = await list({ cursor, limit: 1000 });
     for (const blob of page.blobs) {
       const result = await get(blob.url, { access: "private", useCache: false });
@@ -77,15 +77,36 @@ async function recoverySnapshot() {
       storage[blob.pathname] = Buffer.from(await new Response(result.stream).arrayBuffer()).toString("base64");
     }
     cursor = page.hasMore ? page.cursor : undefined;
-  } while (cursor);
+    if (!cursor) break;
+  }
+  const state: Record<string, unknown> = {};
+  if (hasCloudflareState()) {
+    const keys = [
+      "customer-store-v1", "telegram-login-v1", "telegram-manager-chat-v1",
+      "telegram-account-safety-emojis-v1", "telegram-stars-drafts-v1",
+      "products-storage", "site-settings",
+    ];
+    await Promise.all(keys.map(async (key) => {
+      state[key] = await readCloudflareState(key);
+    }));
+  }
   const environment: Record<string, string> = {};
-  for (const key of ["ADMIN_SECRET_PATH", "ADMIN_PIN", "ADMIN_PASSWORD_HASH", "ADMIN_PASSWORD_SALT", "TELEGRAM_BOT_TOKEN", "TELEGRAM_WEBHOOK_SECRET", "NEXT_PUBLIC_TELEGRAM_LOGIN_BOT_USERNAME", "BLOB_STORE_ID", "BLOB_READ_WRITE_TOKEN", "KV_REST_API_URL", "KV_REST_API_TOKEN", "KV_REST_API_READ_ONLY_TOKEN", "REDIS_URL", "KV_URL"]) {
+  for (const key of [
+    "ADMIN_SECRET_PATH", "ADMIN_PIN", "ADMIN_PASSWORD_HASH", "ADMIN_PASSWORD_SALT",
+    "AUTH_SECRET", "CUSTOMER_SESSION_SECRET", "GOOGLE_CLIENT_ID", "NEXT_PUBLIC_GOOGLE_CLIENT_ID",
+    "TELEGRAM_BOT_TOKEN", "TELEGRAM_LOGIN_BOT_TOKEN", "TELEGRAM_WEBAPP_BOT_TOKEN",
+    "TELEGRAM_WEBHOOK_SECRET", "PAYMENT_TELEGRAM_WEBHOOK_SECRET", "TELEGRAM_MANAGER_CHAT_ID",
+    "TELEGRAM_WEBAPP_SHORT_NAME", "NEXT_PUBLIC_TELEGRAM_WEBAPP_SHORT_NAME", "NEXT_PUBLIC_TELEGRAM_LOGIN_BOT_USERNAME",
+    "STARS_BOT_TOKEN", "STARS_ADMIN_CHAT_ID", "STARS_WEBHOOK_SECRET", "STARS_DISPATCHER_URL", "STARS_DISPATCHER_SECRET",
+    "ADMIN_CHAT_ID", "REFERRAL_MANAGER_CHAT_ID", "GEMINI_API_KEY", "GEMINI_KEY", "GOOGLE_API_KEY", "GEMINI_MODEL",
+    "BLOB_STORE_ID", "BLOB_READ_WRITE_TOKEN", "KV_REST_API_URL", "KV_REST_API_TOKEN", "KV_REST_API_READ_ONLY_TOKEN",
+    "UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN", "STORAGE_REST_API_URL", "STORAGE_REST_API_TOKEN",
+    "STORAGE_REST_URL", "STORAGE_REST_TOKEN", "REDIS_URL", "KV_URL",
+    "CLOUDFLARE_ANALYTICS_URL", "CLOUDFLARE_ANALYTICS_SECRET"
+  ]) {
     if (process.env[key]) environment[key] = process.env[key]!;
   }
-  for (const key of ["CLOUDFLARE_ANALYTICS_URL", "CLOUDFLARE_ANALYTICS_SECRET"]) {
-    if (process.env[key]) environment[key] = process.env[key]!;
-  }
-  return { ...backup, storage, environment };
+  return { ...backup, storage, state, environment };
 }
 
 function restoreReadme() {

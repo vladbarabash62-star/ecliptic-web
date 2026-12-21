@@ -3,27 +3,9 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 
-const SWIPE_HOME_LOADER_SKIP_KEY = "ecliptic:skip-loader-after-swipe-home";
-
 function isEditableTarget(target: EventTarget | null) {
   const element = target instanceof HTMLElement ? target : null;
   return Boolean(element?.closest("input, textarea, select, [contenteditable='true'], .floating-referral-star"));
-}
-
-function markSwipeHomeLoaderSkip() {
-  document.documentElement.classList.add("swipe-home-loader-suppressed");
-  document.documentElement.classList.add("swipe-home-instant");
-  document.documentElement.dataset.pageLoaderSkip = "swipe-home";
-
-  try {
-    window.sessionStorage.setItem(SWIPE_HOME_LOADER_SKIP_KEY, String(Date.now() + 2500));
-  } catch {
-    // Some browser privacy modes can block sessionStorage.
-  }
-}
-
-function clearSwipeHomeLoaderSkipMarker() {
-  delete document.documentElement.dataset.pageLoaderSkip;
 }
 
 export default function SwipeHomeGesture() {
@@ -97,12 +79,11 @@ export default function SwipeHomeGesture() {
         );
         document.documentElement.classList.remove("swipe-home-dragging");
         document.documentElement.classList.add("swipe-home-transition");
-        markSwipeHomeLoaderSkip();
+        document.documentElement.classList.add("swipe-home-instant");
         navigationTimer = window.setTimeout(() => router.push("/"), 180);
         cleanupTimer = window.setTimeout(() => {
           clearDragStyle();
           document.documentElement.classList.remove("swipe-home-transition");
-          clearSwipeHomeLoaderSkipMarker();
         }, 1400);
         instantTimer = window.setTimeout(() => {
           document.documentElement.classList.remove("swipe-home-instant");
@@ -133,7 +114,7 @@ export default function SwipeHomeGesture() {
       window.clearTimeout(instantTimer);
       clearDragStyle();
       document.documentElement.classList.remove("swipe-home-transition");
-      clearSwipeHomeLoaderSkipMarker();
+      document.documentElement.classList.remove("swipe-home-instant");
       window.removeEventListener("touchstart", handleTouchStart);
       window.removeEventListener("touchmove", handleTouchMove);
       window.removeEventListener("touchend", handleTouchEnd);

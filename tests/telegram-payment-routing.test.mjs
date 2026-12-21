@@ -6,10 +6,10 @@ import { fileURLToPath } from "node:url";
 const rootDir = dirname(dirname(fileURLToPath(import.meta.url)));
 const source = readFileSync(join(rootDir, "app", "api", "telegram", "payment-webhook", "route.ts"), "utf8");
 
-assert.match(source, /const shouldSendPaymentDetails = Boolean\(resolvedPayment\.quoteOnly && resolvedPayment\.hasPayment\);/);
-assert.match(source, /sendOrderInstructions\([\s\S]*?resolvedPayment\.hasPayment,\r?\n\s+resolvedPayment\.product/);
-assert.match(source, /if \(replied && resolvedPayment\.hasPayment\) \{/);
-assert.match(source, /"brawl-stars": \["brawl pass", "brawl pass plus", "бравл пасс", "бравл пас"\]/);
+assert.match(source, /const shouldSendPaymentDetails = Boolean\(\s*resolvedPayment\.hasPayment[\s\S]*?isInstantPurchaseRequest/);
+assert.match(source, /sendOrderInstructions\([\s\S]*?resolvedPayment\.amount,\s*true,\s*resolvedPayment\.product/);
+assert.match(source, /if \(replied && shouldSendPaymentDetails\) \{/);
+assert.match(source, /"brawl-stars": \[[^\]]*"brawl pass", "brawl pass plus", "бравл пасс", "бравл пас"\]/);
 assert.match(source, /другой регион\|pass\|пасс/);
 assert.match(source, /const paymentPrice = budgetBundle\?\.priceRub \?\? offer\?\.priceRub;/);
 assert.doesNotMatch(source, /steamDollarAmount|Math\.round\(steamDollarAmount/);

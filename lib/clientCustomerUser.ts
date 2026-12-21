@@ -15,7 +15,7 @@ let inFlight: Promise<CustomerUser | null> | null = null;
 
 export function getClientCustomerUser(force = false) {
   if (inFlight) return inFlight;
-  if (!force && Date.now() - cachedAt < 120_000) return Promise.resolve(cachedUser);
+  if (!force && Date.now() - cachedAt < 300_000) return Promise.resolve(cachedUser);
 
   inFlight = fetch("/api/auth/me", { cache: "no-store" })
     .then(async (response) => {

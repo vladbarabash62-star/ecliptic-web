@@ -148,5 +148,19 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\..*).*)"],
+  matcher: [
+    "/:slug",
+    "/:slug/products",
+    "/admin/:path*",
+    "/api/admin/:path*",
+    "/account/:path*",
+    "/go/:path*",
+    { source: "/:path*", has: [{ type: "query", key: "use" }] },
+    { source: "/:path*", has: [{ type: "query", key: "ref" }] },
+    { source: "/:path*", has: [{ type: "query", key: "app" }] },
+    { source: "/:path*", has: [{ type: "query", key: "tgWebAppStartParam" }] },
+    { source: "/:path*", has: [{ type: "query", key: "startapp" }] },
+    { source: "/:path*", has: [{ type: "query", key: "start_param" }] },
+    { source: "/:path*", has: [{ type: "query", key: "_fresh" }] },
+  ],
 };

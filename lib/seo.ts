@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { products, type Product, type ProductOffer } from "./products";
+import type { Product, ProductOffer } from "./products";
 
 export const SITE_URL = "https://www.ecliptic.website";
 export const SITE_NAME = "Ecliptic Store";

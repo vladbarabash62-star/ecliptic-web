@@ -3,7 +3,7 @@ import { unstable_cache } from "next/cache";
 import { redisPipeline } from "./security";
 import { readAdminFallback, writeAdminFallback } from "./adminFallbackStore";
 import { readBlobJson, writeBlobJson } from "./blobJsonStore";
-import { LOCAL_PRODUCTS_SEED, readLocalBackupSeed } from "./localBackupSeed";
+import { LOCAL_PRODUCTS_SEED, readLocalBackupSeed, writeLocalBackupSeed } from "./localBackupSeed";
 import { hasCloudflareState, readCloudflareState, writeCloudflareState } from "./cloudflareStateStore";
 
 const PRODUCTS_KEY = "ecliptic:products:overrides";
@@ -54,7 +54,7 @@ function mergeOffersWithBaseDividers(baseOffers: Product["offers"], overrideOffe
     return overrideOffers[overrideIndex];
   });
 
-  const extraOffers = overrideOffers.filter((offer, index) => !usedIndexes.has(index));
+  const extraOffers = overrideOffers.filter((_, index) => !usedIndexes.has(index));
   return [...nextOffers, ...extraOffers];
 }
 
@@ -496,6 +496,10 @@ export async function saveProducts(nextProducts: Product[]) {
 
 export async function saveProductStorage(nextStorage: unknown) {
   const storage = normalizeProductStorage(nextStorage);
+  if (!process.env.VERCEL && !hasCloudflareState() && !process.env.BLOB_READ_WRITE_TOKEN) {
+    await writeLocalBackupSeed(LOCAL_PRODUCTS_SEED, storage);
+    return;
+  }
   if (hasCloudflareState()) {
     await writeCloudflareState(PRODUCTS_FALLBACK_KEY, storage);
     return;

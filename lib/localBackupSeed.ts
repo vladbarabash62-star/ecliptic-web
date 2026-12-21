@@ -1,5 +1,6 @@
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
+import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
+import { randomUUID } from "node:crypto";
 
 const SEED_ROOT = "backup-data";
 
@@ -16,4 +17,13 @@ export async function readLocalBackupSeed<T>(relativePath: string): Promise<T | 
   } catch {
     return null;
   }
+}
+
+export async function writeLocalBackupSeed(relativePath: string, value: unknown) {
+  if (process.env.VERCEL) throw new Error("Local backup writes are disabled on Vercel");
+  const destination = join(process.cwd(), SEED_ROOT, relativePath);
+  await mkdir(dirname(destination), { recursive: true });
+  const temporary = `${destination}.${randomUUID()}.tmp`;
+  await writeFile(temporary, JSON.stringify(value, null, 2), "utf8");
+  await rename(temporary, destination);
 }
