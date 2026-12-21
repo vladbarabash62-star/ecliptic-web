@@ -433,6 +433,10 @@ export async function POST(request: Request) {
   }
 
   if (!loginToken || !message?.from?.id || !message.chat?.id) {
+    if (!loginToken && message?.chat?.id && text && !text.startsWith("/") && managerUsername !== "ecliptic_store_pmr") {
+      const { processTelegramPaymentUpdate } = await import("../payment-webhook/route");
+      return processTelegramPaymentUpdate(update as never);
+    }
     return NextResponse.json({ ok: true, ignored: true });
   }
 

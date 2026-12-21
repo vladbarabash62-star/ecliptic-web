@@ -21,6 +21,8 @@ import { markTelegramChatOrder, noteTelegramCustomerMessage } from "../../../../
 import { getTelegramProductContext, saveTelegramProductContext } from "../../../../lib/telegramProductContextStore";
 import { compactProductCode } from "../../../../lib/orderCode";
 import { getProducts } from "../../../../lib/productStore";
+import { TELEGRAM_COLLOQUIAL_ALIASES } from "../../../../lib/telegramColloquialAliases";
+import { isStandaloneTelegramQuery, matchTelegramAlias } from "../../../../lib/telegramProductMatching";
 import type { Product } from "../../../../lib/products";
 import { SITE_URL } from "../../../../lib/seo";
 
@@ -585,7 +587,12 @@ function chooseBudgetBundle(
 async function resolveProductRequest(orderMessage: string): Promise<ResolvedOrderPayment> {
   // Product names can appear in ordinary conversation. Never turn a casual
   // mention into a catalog link or payment flow without a clear request.
-  if (!hasProductRequestIntent(orderMessage)) return { amount: "", hasPayment: false };
+  const hasIntent = hasProductRequestIntent(orderMessage);
+  const standalone = !hasIntent && isStandaloneTelegramQuery(orderMessage, [
+    ...Object.values(TELEGRAM_COLLOQUIAL_ALIASES).flat(),
+    ...Object.values(PRODUCT_REQUEST_ALIASES).flat(),
+  ]);
+  if (!hasIntent && !standalone) return { amount: "", hasPayment: false };
   const normalizedMessage = normalizeProductQuery(orderMessage);
   const isPriceQuestion = /(сколько\s+(?:стоит|стоят|это|будет|нужно|нужен|выходит)|сколько\s+.+?\s+сто(?:ит|ят)|какая\s+цена|стоимость|почем|цена|во\s+сколько)/i.test(normalizedMessage);
 
@@ -598,18 +605,16 @@ async function resolveProductRequest(orderMessage: string): Promise<ResolvedOrde
       product.name,
       product.slug.replace(/[-_]+/g, " "),
       ...(PRODUCT_REQUEST_ALIASES[product.slug] || []),
-    ].map(normalizeProductQuery).filter(Boolean);
-    const matchedAlias = [...aliases]
-      .sort((left, right) => right.length - left.length)
-      .find((alias) => matchesProductAlias(normalizedMessage, alias));
+      ...(TELEGRAM_COLLOQUIAL_ALIASES[product.slug] || []),
+    ];
+    const matchedAlias = matchTelegramAlias(orderMessage, aliases);
     return matchedAlias ? { product, matchedAlias } : null;
   })
-    .filter((entry): entry is { product: Product; matchedAlias: string } => Boolean(entry))
-    // Prefer the most specific phrase. For example, "spotify premium" must
-    // beat the generic "premium" alias belonging to Telegram Premium.
-    .sort((left, right) => right.matchedAlias.length - left.matchedAlias.length);
+    .filter((entry): entry is { product: Product; matchedAlias: { alias: string; score: number } } => Boolean(entry))
+    .sort((left, right) => right.matchedAlias.score - left.matchedAlias.score);
 
   for (const { product } of matchedProducts) {
+    if (standalone) return { amount: "", product, hasPayment: false, priceOnly: true };
 
     const offers = product.offers.filter((offer): offer is Extract<Product["offers"][number], { priceRub: number }> =>
       offer.type !== "divider" && typeof offer.priceRub === "number" && offer.priceRub > 0
@@ -1029,6 +1034,13 @@ export async function processTelegramPaymentUpdate(update: TelegramUpdate) {
   const message = update.business_message || update.message;
   if (!message?.chat?.id) return NextResponse.json({ ok: true, ignored: true });
   if (!message.business_connection_id && !update.business_message) {
+    if (message.text && !message.from?.is_bot && !message.text.startsWith("/")) {
+      const payment = await resolveProductRequest(message.text);
+      const replied = payment.product
+        ? await sendPriceAnswer(message.chat.id, { ...payment, priceOnly: true, quoteOnly: false })
+        : false;
+      return NextResponse.json({ ok: true, productLink: replied });
+    }
     return NextResponse.json({ ok: true, ignored: "orders-bot-manager-only" });
   }
   if (!message.text && !message.photo?.length && !message.document?.file_id && !message.sticker) {
