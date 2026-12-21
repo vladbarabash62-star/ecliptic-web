@@ -26,6 +26,7 @@ const localSeeds: Record<string, string> = {
   "telegram-login-v1": "customers/telegram-login-v1.json",
   "telegram-manager-chat-v1": "customers/telegram-manager-chat-v1.json",
   "telegram-account-safety-emojis-v1": "customers/telegram-account-safety-emojis-v1.json",
+  "telegram-stars-drafts-v1": "customers/telegram-stars-drafts-v1.json",
 };
 
 export async function readAdminFallback<T>(name: string): Promise<T | null> {

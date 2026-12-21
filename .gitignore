@@ -44,6 +44,7 @@ yarn-error.log*
 .vercel-xdg-data/
 admin-backups/
 backup-data/
+private/
 ecliptic-admin-data.json
 ecliptic-telegram-bot-settings*.json
 codex-dev-server.mjs
