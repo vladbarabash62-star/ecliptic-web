@@ -23,6 +23,7 @@ import { compactProductCode } from "../../../../lib/orderCode";
 import { getProducts } from "../../../../lib/productStore";
 import { TELEGRAM_COLLOQUIAL_ALIASES } from "../../../../lib/telegramColloquialAliases";
 import { isStandaloneTelegramQuery, matchTelegramAlias } from "../../../../lib/telegramProductMatching";
+import { isTelegramNftRequest, TELEGRAM_NFT_ITEMS, telegramNftCaption } from "../../../../lib/telegramNftCatalog";
 import type { Product } from "../../../../lib/products";
 import { SITE_URL } from "../../../../lib/seo";
 
@@ -688,6 +689,21 @@ async function resolveProductRequest(orderMessage: string): Promise<ResolvedOrde
   return { amount: "", hasPayment: false };
 }
 
+async function sendNftAlbum(chatId: number, businessConnectionId?: string) {
+  const business = businessConnectionId ? { business_connection_id: businessConnectionId } : {};
+  const media = TELEGRAM_NFT_ITEMS.map((item, index) => ({
+    type: "photo",
+    media: `${SITE_URL}/nft/${item.image}`,
+    ...(index === 0 ? { caption: telegramNftCaption(), parse_mode: "HTML" } : {}),
+  }));
+  const album = await telegram("sendMediaGroup", { chat_id: chatId, ...business, media });
+  if (album) return true;
+  const fallback = await telegram("sendMessage", {
+    chat_id: chatId, ...business, parse_mode: "HTML", text: telegramNftCaption(),
+  });
+  return Boolean(fallback);
+}
+
 async function sendPriceAnswer(
   chatId: number,
   payment: ResolvedOrderPayment,
@@ -1035,6 +1051,9 @@ export async function processTelegramPaymentUpdate(update: TelegramUpdate) {
   if (!message?.chat?.id) return NextResponse.json({ ok: true, ignored: true });
   if (!message.business_connection_id && !update.business_message) {
     if (message.text && !message.from?.is_bot && !message.text.startsWith("/")) {
+      if (isTelegramNftRequest(message.text)) {
+        return NextResponse.json({ ok: true, nftAlbum: await sendNftAlbum(message.chat.id) });
+      }
       const payment = await resolveProductRequest(message.text);
       const replied = payment.product
         ? await sendPriceAnswer(message.chat.id, { ...payment, priceOnly: true, quoteOnly: false })
@@ -1088,6 +1107,11 @@ export async function processTelegramPaymentUpdate(update: TelegramUpdate) {
   if (chatHistory.duplicate) return NextResponse.json({ ok: true, ignored: "duplicate-update" });
   await rememberManagerChat(message.from?.username, message.chat.id).catch(() => undefined);
   if (message.text?.trim() && !message.photo?.length && !message.document?.file_id) {
+    if (isTelegramNftRequest(message.text)) {
+      const replied = await sendNftAlbum(message.chat.id, message.business_connection_id);
+      await noteTelegramChatActivity(message.chat.id).catch(() => undefined);
+      return NextResponse.json({ ok: true, nftAlbum: replied });
+    }
     const orderCode = extractOrderCode(message.text);
     if (orderCode) {
       // Resolve the order and reserve the welcome concurrently. Context and
