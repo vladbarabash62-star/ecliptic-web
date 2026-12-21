@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  outputFileTracingIncludes: { "/api/telegram/**": ["./public/nft/*.jpg"] },
   async redirects() {
     return [
       {

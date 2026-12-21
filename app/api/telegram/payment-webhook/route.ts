@@ -1,4 +1,6 @@
-﻿import { NextResponse } from "next/server";
+﻿import { after, NextResponse } from "next/server";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import {
   getManagerChatId,
   rememberBusinessManagerChat,
@@ -29,6 +31,7 @@ import { SITE_URL } from "../../../../lib/seo";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 type TelegramMessage = {
   message_id?: number;
@@ -689,19 +692,47 @@ async function resolveProductRequest(orderMessage: string): Promise<ResolvedOrde
   return { amount: "", hasPayment: false };
 }
 
+let nftFileIds: string[] | undefined;
+const scheduledNftMessages = new Map<string, number>();
+
 async function sendNftAlbum(chatId: number, businessConnectionId?: string) {
   const business = businessConnectionId ? { business_connection_id: businessConnectionId } : {};
-  const media = TELEGRAM_NFT_ITEMS.map((item, index) => ({
-    type: "photo",
-    media: `${SITE_URL}/nft/${item.image}`,
-    ...(index === 0 ? { caption: telegramNftCaption(), parse_mode: "HTML" } : {}),
-  }));
-  const album = await telegram("sendMediaGroup", { chat_id: chatId, ...business, media });
-  if (album) return true;
-  const fallback = await telegram("sendMessage", {
-    chat_id: chatId, ...business, parse_mode: "HTML", text: telegramNftCaption(),
+  const media = TELEGRAM_NFT_ITEMS.map((_, index) => ({ type: "photo", media: nftFileIds?.[index] || ("attach://nft" + index), ...(index === 0 ? { caption: telegramNftCaption(), parse_mode: "HTML" } : {}) }));
+  if (nftFileIds) return Boolean(await telegram("sendMediaGroup", { chat_id: chatId, ...business, media }));
+  const botToken = token();
+  if (!botToken) return false;
+  try {
+    const form = new FormData();
+    form.set("chat_id", String(chatId));
+    if (businessConnectionId) form.set("business_connection_id", businessConnectionId);
+    form.set("media", JSON.stringify(media));
+    const files = await Promise.all(TELEGRAM_NFT_ITEMS.map(({ image }) => readFile(join(process.cwd(), "public", "nft", image))));
+    files.forEach((file, index) => form.set("nft" + index, new Blob([new Uint8Array(file)], { type: "image/jpeg" }), TELEGRAM_NFT_ITEMS[index].image));
+    const response = await fetch("https://api.telegram.org/bot" + botToken + "/sendMediaGroup", { method: "POST", body: form, signal: AbortSignal.timeout(30000) });
+    const payload = await response.json() as { ok?: boolean; result?: Array<{ photo?: Array<{ file_id?: string }> }> };
+    if (!response.ok || !payload.ok) return false;
+    const ids = payload.result?.map((item) => item.photo?.at(-1)?.file_id);
+    if (ids?.length === TELEGRAM_NFT_ITEMS.length && ids.every((id): id is string => Boolean(id))) nftFileIds = ids;
+    return true;
+  } catch {
+    // Telegram may have accepted the album before a timeout. Never send a second price message.
+    console.error("Telegram NFT album delivery failed");
+    return false;
+  }
+}
+
+function scheduleNftAlbum(chatId: number, messageId?: number, businessConnectionId?: string) {
+  const key = typeof messageId === "number" ? [businessConnectionId || "bot", chatId, messageId].join(":") : "";
+  const now = Date.now();
+  if (key && (scheduledNftMessages.get(key) || 0) > now) return;
+  if (scheduledNftMessages.size > 5000) {
+    for (const [id, expires] of scheduledNftMessages) if (expires <= now) scheduledNftMessages.delete(id);
+    if (scheduledNftMessages.size > 5000) scheduledNftMessages.delete(scheduledNftMessages.keys().next().value!);
+  }
+  if (key) scheduledNftMessages.set(key, now + 600000);
+  after(async () => {
+    if (!(await sendNftAlbum(chatId, businessConnectionId))) console.error("Telegram NFT album delivery was not confirmed");
   });
-  return Boolean(fallback);
 }
 
 async function sendPriceAnswer(
@@ -1052,7 +1083,8 @@ export async function processTelegramPaymentUpdate(update: TelegramUpdate) {
   if (!message.business_connection_id && !update.business_message) {
     if (message.text && !message.from?.is_bot && !message.text.startsWith("/")) {
       if (isTelegramNftRequest(message.text)) {
-        return NextResponse.json({ ok: true, nftAlbum: await sendNftAlbum(message.chat.id) });
+        scheduleNftAlbum(message.chat.id, message.message_id);
+        return NextResponse.json({ ok: true, nftAlbum: "scheduled" });
       }
       const payment = await resolveProductRequest(message.text);
       const replied = payment.product
@@ -1074,6 +1106,10 @@ export async function processTelegramPaymentUpdate(update: TelegramUpdate) {
   if (isOutgoingBusinessMessage(message)) {
     await noteTelegramChatActivity(message.chat.id).catch(() => undefined);
     return NextResponse.json({ ok: true, ignored: "outgoing" });
+  }
+  if (message.business_connection_id && message.from?.id === message.chat.id && message.text && !message.photo?.length && !message.document?.file_id && isTelegramNftRequest(message.text)) {
+    scheduleNftAlbum(message.chat.id, message.message_id, message.business_connection_id);
+    return NextResponse.json({ ok: true, nftAlbum: "scheduled" });
   }
   const incomingOrderCode = message.text && !message.photo?.length && !message.document?.file_id
     ? extractOrderCode(message.text)
@@ -1108,9 +1144,8 @@ export async function processTelegramPaymentUpdate(update: TelegramUpdate) {
   await rememberManagerChat(message.from?.username, message.chat.id).catch(() => undefined);
   if (message.text?.trim() && !message.photo?.length && !message.document?.file_id) {
     if (isTelegramNftRequest(message.text)) {
-      const replied = await sendNftAlbum(message.chat.id, message.business_connection_id);
-      await noteTelegramChatActivity(message.chat.id).catch(() => undefined);
-      return NextResponse.json({ ok: true, nftAlbum: replied });
+      scheduleNftAlbum(message.chat.id, message.message_id, message.business_connection_id);
+      return NextResponse.json({ ok: true, nftAlbum: "scheduled" });
     }
     const orderCode = extractOrderCode(message.text);
     if (orderCode) {
