@@ -35,3 +35,11 @@ export function isStandaloneTelegramQuery(message: string, aliases: string[]) {
   }
   return matched && remaining.trim().split(/\s+/).every((word) => !word || /^(в|на|по|для|из|игра|игре|пожалуйста|плз|pls|\d+)$/.test(word));
 }
+
+export function isUnspecifiedAccountRequest(message: string) {
+  return /^(?:(?:нужен|нужна|нужно|хочу|купить|куплю|продайте) )?(?:аккаунт|акк)(?: пожалуйста)?$/.test(normalizeTelegramAlias(message));
+}
+
+export function isTelegramAccountClarification(message: string) {
+  return /^(?:тг|tg|telegram|телеграм|телега)(?: пожалуйста)?$/.test(normalizeTelegramAlias(message));
+}

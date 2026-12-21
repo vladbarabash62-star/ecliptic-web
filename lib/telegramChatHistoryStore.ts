@@ -1,4 +1,5 @@
-﻿import { readAdminFallback, writeAdminFallback } from "./adminFallbackStore";
+import { isUnspecifiedAccountRequest, isTelegramAccountClarification } from "./telegramProductMatching";
+import { readAdminFallback, writeAdminFallback } from "./adminFallbackStore";
 import { readBlobJson, writeBlobJson } from "./blobJsonStore";
 import { hasCloudflareState, readCloudflareState, writeCloudflareState } from "./cloudflareStateStore";
 
@@ -12,6 +13,7 @@ export type TelegramChatHistoryRecord = {
   hasOrder: boolean;
   seenMessageIds: number[];
   updatedAt: string;
+  pendingAccountRequestAt?: string;
 };
 
 type TelegramChatHistoryStore = Record<string, TelegramChatHistoryRecord>;
@@ -31,6 +33,7 @@ function normalize(value: unknown): TelegramChatHistoryStore {
       messageCount,
       hasOrder: record.hasOrder === true,
       seenMessageIds,
+      ...(typeof record.pendingAccountRequestAt === "string" ? { pendingAccountRequestAt: record.pendingAccountRequestAt } : {}),
       updatedAt: typeof record.updatedAt === "string" ? record.updatedAt : new Date(0).toISOString(),
     } satisfies TelegramChatHistoryRecord]];
   }));
@@ -55,7 +58,7 @@ function isEstablished(record: TelegramChatHistoryRecord) {
   return record.hasOrder || record.messageCount >= ESTABLISHED_MESSAGE_COUNT;
 }
 
-export async function noteTelegramCustomerMessage(chatId: number, messageId?: number) {
+export async function noteTelegramCustomerMessage(chatId: number, messageId?: number, text?: string) {
   const store = await readStore();
   const key = String(chatId);
   const current = store[key] || {
@@ -65,6 +68,8 @@ export async function noteTelegramCustomerMessage(chatId: number, messageId?: nu
     updatedAt: new Date(0).toISOString(),
   } satisfies TelegramChatHistoryRecord;
   const isDuplicate = typeof messageId === "number" && current.seenMessageIds.includes(messageId);
+  const pendingAt = Date.parse(current.pendingAccountRequestAt || "");
+  const accountClarified = Boolean(text && Number.isFinite(pendingAt) && Date.now() - pendingAt < 120000 && isTelegramAccountClarification(text));
   const next: TelegramChatHistoryRecord = {
     ...current,
     messageCount: isDuplicate ? current.messageCount : current.messageCount + 1,
@@ -73,9 +78,13 @@ export async function noteTelegramCustomerMessage(chatId: number, messageId?: nu
       : current.seenMessageIds,
     updatedAt: new Date().toISOString(),
   };
+  if (!isDuplicate && text) {
+    if (isUnspecifiedAccountRequest(text)) next.pendingAccountRequestAt = new Date().toISOString();
+    else delete next.pendingAccountRequestAt;
+  }
   store[key] = next;
   await writeStore(store);
-  return { messageCount: next.messageCount, established: isEstablished(next), duplicate: isDuplicate };
+  return { messageCount: next.messageCount, established: isEstablished(next), duplicate: isDuplicate, accountClarified };
 }
 
 export async function markTelegramChatOrder(chatId: number) {

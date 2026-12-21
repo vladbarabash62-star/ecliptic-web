@@ -32,3 +32,10 @@ for (const message of ['вот', 'Вот', 'на вот', 'На Вот', 'вот
   assert.equal(isStandaloneTelegramQuery(message, Object.values(aliases).flat()), false, message);
 }
 assert.equal(identify('wot'), 'world-of-tanks');
+
+const { isUnspecifiedAccountRequest, isTelegramAccountClarification } = await import('../lib/telegramProductMatching.ts');
+assert.equal(isUnspecifiedAccountRequest('Нужен аккаунт'), true);
+assert.equal(isUnspecifiedAccountRequest('нужно аккаунт ТГ'), false);
+assert.equal(isTelegramAccountClarification('Тг'), true);
+assert.equal(isTelegramAccountClarification('на вот'), false);
+assert.equal(identify('аккаунт тг'), 'telegram-accounts');

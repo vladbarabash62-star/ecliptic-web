@@ -24,7 +24,7 @@ import { getTelegramProductContext, saveTelegramProductContext } from "../../../
 import { compactProductCode } from "../../../../lib/orderCode";
 import { getProducts } from "../../../../lib/productStore";
 import { TELEGRAM_COLLOQUIAL_ALIASES } from "../../../../lib/telegramColloquialAliases";
-import { isStandaloneTelegramQuery, matchTelegramAlias } from "../../../../lib/telegramProductMatching";
+import { isStandaloneTelegramQuery, matchTelegramAlias, isUnspecifiedAccountRequest } from "../../../../lib/telegramProductMatching";
 import { isTelegramNftRequest, TELEGRAM_NFT_ITEMS, telegramNftCaption } from "../../../../lib/telegramNftCatalog";
 import type { Product } from "../../../../lib/products";
 import { SITE_URL } from "../../../../lib/seo";
@@ -1135,10 +1135,11 @@ export async function processTelegramPaymentUpdate(update: TelegramUpdate) {
       return NextResponse.json({ ok: true, ignored: "manager-message" });
     }
   }
-  const chatHistory = await noteTelegramCustomerMessage(message.chat.id, message.message_id).catch(() => ({
+  const chatHistory = await noteTelegramCustomerMessage(message.chat.id, message.message_id, message.text).catch(() => ({
     messageCount: 0,
     established: false,
     duplicate: false,
+    accountClarified: false,
   }));
   if (chatHistory.duplicate) return NextResponse.json({ ok: true, ignored: "duplicate-update" });
   await rememberManagerChat(message.from?.username, message.chat.id).catch(() => undefined);
@@ -1183,7 +1184,10 @@ export async function processTelegramPaymentUpdate(update: TelegramUpdate) {
       await noteTelegramChatActivity(message.chat.id).catch(() => undefined);
       return NextResponse.json({ ok: true, replied, awaitingPayment: replied });
     }
-    let resolvedPayment = await resolveProductRequest(message.text);
+    if (isUnspecifiedAccountRequest(message.text)) {
+      return NextResponse.json({ ok: true, ignored: "awaiting-account-service" });
+    }
+    let resolvedPayment = await resolveProductRequest(chatHistory.accountClarified ? "аккаунт тг" : message.text);
 
     // Keep a short-lived product context for this chat. It helps with natural
     // follow-ups such as "сколько?", "ссылка" or "да", without letting an old
