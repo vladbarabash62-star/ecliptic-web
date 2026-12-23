@@ -1306,14 +1306,14 @@ export function ProductOffersWithDetails({
               fallbackIcon={productIcon}
               scale={offer.iconScale ?? 1}
             />
-            <div className="offer-copy flex h-12 min-w-0 flex-col justify-center overflow-hidden">
+            <div className="offer-copy flex min-h-12 min-w-0 flex-col justify-center">
               <p className="offer-title truncate text-sm font-bold leading-none text-white sm:text-base">{offer.label}</p>
-              <div className="flex items-baseline gap-2 whitespace-nowrap">
+              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
                 <p className="offer-price font-black text-emerald-300" style={priceTagStyle(offer.priceRub)}>
                   {formatPriceTag(offer.priceRub)}
                 </p>
                 {offer.oldPriceRub !== undefined && offer.oldPriceRub > offer.priceRub && (
-                  <del className="relative top-0.5 text-xs font-bold text-emerald-300/70">
+                  <del className="relative top-0.5 text-lg font-bold leading-none text-emerald-300/90 decoration-2 sm:text-xl">
                     {formatPriceTag(offer.oldPriceRub)}
                   </del>
                 )}
