@@ -19,6 +19,6 @@ assert.match(
   "Offer price size should grow with the price value while staying bounded"
 );
 assert.match(source, /style=\{priceTagStyle\(offer\.priceRub\)\}/);
-assert.match(source, /className="offer-copy flex h-12 min-w-0 flex-col justify-center overflow-hidden"/);
+assert.match(source, /className="offer-copy flex min-h-12 min-w-0 flex-col justify-center"/);
 assert.match(cssSource, /\.offer-price\s*\{[\s\S]*font-size: var\(--offer-price-size, 20px\);[\s\S]*white-space: nowrap;/);
 assert.match(cssSource, /\.offer-copy\s*\{[\s\S]*min-height: 48px;/);

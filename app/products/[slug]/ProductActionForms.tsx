@@ -7,6 +7,7 @@ import { createPortal } from "react-dom";
 import type { ProductItem } from "../../../lib/products";
 import { realOfferIcon } from "../../../lib/offerImages";
 import { createOrderCode } from "../../../lib/orderCode";
+import { plannedCatalogPrice } from "../../../lib/plannedCatalogPrice";
 import { playBuyHaptic } from "../../components/haptics";
 
 const TELEGRAM_USERNAME = "Ecliptic_Store_PMR";
@@ -1286,6 +1287,7 @@ export function ProductOffersWithDetails({
         if (shouldHideWorldOfTanksGoldOffer(productSlug, dividerTitle)) return null;
 
         const telegramOfferLabel = spotifyOfferLabel(productName, offer.label, dividerTitle);
+        const plannedPrice = plannedCatalogPrice(offer.priceRub);
         const message = formatPurchaseMessage(
           productName,
           telegramOfferLabel,
@@ -1305,12 +1307,19 @@ export function ProductOffersWithDetails({
               fallbackIcon={productIcon}
               scale={offer.iconScale ?? 1}
             />
-            <div className="offer-copy flex h-12 min-w-0 flex-col justify-center overflow-hidden">
+            <div className="offer-copy flex min-h-12 min-w-0 flex-col justify-center">
               <p className="offer-title truncate text-sm font-bold leading-none text-white sm:text-base">{offer.label}</p>
-              <div className="offer-price font-black text-emerald-300" style={priceTagStyle(offer.priceRub)}>
-                <span>{formatPriceTag(offer.priceRub)}</span>
-                {offer.oldPriceRub !== undefined && (
-                  <del className="relative top-0.5 ml-2 text-[0.68em] font-bold text-emerald-300/70">{formatPriceTag(offer.oldPriceRub)}</del>
+              <div className="flex flex-wrap items-baseline gap-x-2">
+                <div className="offer-price font-black text-emerald-300" style={priceTagStyle(offer.priceRub)}>
+                  <span>{formatPriceTag(offer.priceRub)}</span>
+                  {offer.oldPriceRub !== undefined && (
+                    <del className="relative top-0.5 ml-2 text-[0.68em] font-bold text-emerald-300/70">{formatPriceTag(offer.oldPriceRub)}</del>
+                  )}
+                </div>
+                {plannedPrice !== undefined && (
+                  <span className="text-xs leading-tight text-emerald-300/75">
+                    Планируемая цена {formatPriceTag(plannedPrice)}
+                  </span>
                 )}
               </div>
             </div>
