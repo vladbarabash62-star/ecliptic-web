@@ -169,15 +169,15 @@ export const products: Product[] = [
     "offers": [
       {
         "label": "1 месяц (со входом)",
-        "priceRub": 75
+        "priceRub": 95
       },
       {
         "label": "1 месяц (без входа)",
-        "priceRub": 115
+        "priceRub": 125
       },
       {
         "label": "3 месяца (без входа)",
-        "priceRub": 220
+        "priceRub": 230
       },
       {
         "label": "6 месяцев (без входа)",
@@ -185,7 +185,7 @@ export const products: Product[] = [
       },
       {
         "label": "12 месяцев (без входа)",
-        "priceRub": 510
+        "priceRub": 540
       }
     ]
   },

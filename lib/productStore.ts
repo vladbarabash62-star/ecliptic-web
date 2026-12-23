@@ -2,6 +2,7 @@ import { products, type Product, type ProductItem, type ProductOffer } from "./p
 import { applyCatalogPriceIncrease, CATALOG_PRICE_REVISION } from "./catalogPriceIncrease";
 import { applySteamRate } from "./steamPricing";
 import { applyCatalogDiscounts, CATALOG_DISCOUNT_REVISION } from "./catalogDiscounts";
+import { applyTelegramDiscounts, TELEGRAM_DISCOUNT_REVISION } from "./telegramDiscounts";
 import { unstable_cache } from "next/cache";
 import { redisPipeline } from "./security";
 import { readAdminFallback, writeAdminFallback } from "./adminFallbackStore";
@@ -37,6 +38,7 @@ type ProductStorage = {
   version: number;
   catalogPriceRevision?: number;
   catalogDiscountRevision?: number;
+  telegramDiscountRevision?: number;
 };
 
 function hasDividers(offers: Product["offers"]) {
@@ -106,7 +108,7 @@ function normalizeProductStorage(value: unknown): ProductStorage {
     return { hiddenBaseSlugs: [], order: [], overrides: {}, version: PRODUCT_STORAGE_VERSION };
   }
 
-  const stored = value as { hiddenBaseSlugs?: unknown; order?: unknown; overrides?: unknown; version?: unknown; catalogPriceRevision?: unknown; catalogDiscountRevision?: unknown };
+  const stored = value as { hiddenBaseSlugs?: unknown; order?: unknown; overrides?: unknown; version?: unknown; catalogPriceRevision?: unknown; catalogDiscountRevision?: unknown; telegramDiscountRevision?: unknown };
   if (stored.overrides && typeof stored.overrides === "object" && !Array.isArray(stored.overrides)) {
     return {
       hiddenBaseSlugs: normalizeHiddenBaseSlugs(stored.hiddenBaseSlugs),
@@ -115,6 +117,7 @@ function normalizeProductStorage(value: unknown): ProductStorage {
       version: typeof stored.version === "number" ? stored.version : 1,
       catalogPriceRevision: stored.catalogPriceRevision === CATALOG_PRICE_REVISION ? CATALOG_PRICE_REVISION : undefined,
       catalogDiscountRevision: stored.catalogDiscountRevision === CATALOG_DISCOUNT_REVISION ? CATALOG_DISCOUNT_REVISION : undefined,
+      telegramDiscountRevision: stored.telegramDiscountRevision === TELEGRAM_DISCOUNT_REVISION ? TELEGRAM_DISCOUNT_REVISION : undefined,
     };
   }
 
@@ -427,7 +430,7 @@ async function getProductsInternal(options: ProductReadOptions = {}) {
   // Stored admin overrides can be older than the current schema. Sanitize the
   // final merged payload so malformed markup can never reach the public UI.
   const pricedProducts = applySteamRate(applyCatalogPriceIncrease(mergedProducts.map(sanitizeProduct), storage.catalogPriceRevision));
-  const sanitizedProducts = applyCatalogDiscounts(pricedProducts, storage.catalogDiscountRevision);
+  const sanitizedProducts = applyTelegramDiscounts(applyCatalogDiscounts(pricedProducts, storage.catalogDiscountRevision), storage.telegramDiscountRevision);
   const productOrder = storage.order;
 
   if (!productOrder.length) return sanitizedProducts;
@@ -451,7 +454,7 @@ export async function getProducts(options: ProductReadOptions = {}) {
     return await getProductsInternal(options);
   } catch {
     // A bad admin override must never take down the public catalog.
-    return applyCatalogDiscounts(applySteamRate(applyCatalogPriceIncrease(products.map((product) => ({ ...product, baseSlug: product.slug })))));
+    return applyTelegramDiscounts(applyCatalogDiscounts(applySteamRate(applyCatalogPriceIncrease(products.map((product) => ({ ...product, baseSlug: product.slug }))))));
   }
 }
 
@@ -495,7 +498,7 @@ export function buildProductStorage(nextProducts: Product[]): ProductStorage {
 
   const hiddenBaseSlugs = products.filter((product) => !usedBaseSlugs.has(product.slug)).map((product) => product.slug);
 
-  return { hiddenBaseSlugs, order, overrides, version: PRODUCT_STORAGE_VERSION, catalogPriceRevision: CATALOG_PRICE_REVISION, catalogDiscountRevision: CATALOG_DISCOUNT_REVISION };
+  return { hiddenBaseSlugs, order, overrides, version: PRODUCT_STORAGE_VERSION, catalogPriceRevision: CATALOG_PRICE_REVISION, catalogDiscountRevision: CATALOG_DISCOUNT_REVISION, telegramDiscountRevision: TELEGRAM_DISCOUNT_REVISION };
 }
 
 export async function saveProducts(nextProducts: Product[]) {

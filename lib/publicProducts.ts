@@ -6,6 +6,6 @@ import { publicProductImages } from "./publicProductImages";
 // serialize the uploaded image data stored with the admin catalog.
 export const getPublicProducts = unstable_cache(
   async () => (await getProducts({ cached: true })).map(publicProductImages),
-  ["ecliptic-public-products-discounts-1"],
+  ["ecliptic-public-products-telegram-discounts-1"],
   { tags: [PRODUCTS_CACHE_TAG], revalidate: 600 }
 );

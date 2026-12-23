@@ -1313,7 +1313,7 @@ export function ProductOffersWithDetails({
                   {formatPriceTag(offer.priceRub)}
                 </p>
                 {offer.oldPriceRub !== undefined && offer.oldPriceRub > offer.priceRub && (
-                  <del className="relative top-0.5 text-lg font-bold leading-none text-emerald-300/90 decoration-2 sm:text-xl">
+                  <del className="relative top-0.5 text-lg font-bold leading-none text-rose-200 decoration-rose-400 decoration-2 sm:text-xl">
                     {formatPriceTag(offer.oldPriceRub)}
                   </del>
                 )}
