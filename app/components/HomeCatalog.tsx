@@ -6,6 +6,15 @@ import type { Product } from "../../lib/products";
 
 const giveawayLabel = "УЧАСТВОВАТЬ В РОЗЫГРЫШЕ";
 
+const silverLettering: CSSProperties = {
+  display: "block",
+  backgroundImage: "linear-gradient(180deg, #ffffff 4%, #c5ccd3 25%, #737d88 47%, #f8fafc 52%, #c4cbd2 74%, #ffffff 98%)",
+  backgroundClip: "text",
+  WebkitBackgroundClip: "text",
+  WebkitTextFillColor: "transparent",
+  WebkitTextStroke: "0.45px #d5dce3",
+};
+
 export type HomeCatalogProduct = Pick<Product, "name" | "slug" | "icon" | "iconScale">;
 
 export default function HomeCatalog({
@@ -23,9 +32,16 @@ export default function HomeCatalog({
             <span>Ecliptic Store</span>
             <Image src="/loading-icon.png" alt="" width={80} height={80} className="h-[1.45em] w-[1.45em] object-contain" />
           </h1>
-          <h2 className="holiday-silver mx-auto mt-4 max-w-[1200px] text-center">
-            <span className="block">Новогодние скидки на все товары до</span>
-            <span className="holiday-silver-amount block">20%!</span>
+          <h2 className="mx-auto mt-4 max-w-[1200px] text-center" style={{
+            fontFamily: 'Georgia, "Times New Roman", serif',
+            fontSize: "clamp(22px, 3.5vw, 52px)",
+            fontWeight: 400,
+            lineHeight: 1.12,
+            textTransform: "uppercase",
+            color: "#e5e7eb",
+          }}>
+            <span style={silverLettering}>Новогодние скидки на все товары до</span>
+            <span style={{ ...silverLettering, fontSize: "1.7em", lineHeight: 1.05 }}>20%!</span>
           </h2>
         </div>
 

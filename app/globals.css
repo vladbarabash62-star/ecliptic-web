@@ -1,34 +1,5 @@
 @import "tailwindcss";
 
-.holiday-silver {
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: clamp(20px, 3.5vw, 52px);
-  font-weight: 400;
-  line-height: 1.12;
-  text-transform: uppercase;
-  color: #e5e7eb;
-}
-
-.holiday-silver > span {
-  background: linear-gradient(180deg, #ffffff 4%, #c5ccd3 25%, #737d88 47%, #f8fafc 52%, #c4cbd2 74%, #ffffff 98%);
-  background-clip: text;
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  -webkit-text-stroke: 0.45px #d5dce3;
-}
-
-.holiday-silver-amount {
-  font-size: 1.7em;
-  line-height: 1.05;
-}
-
-@media (forced-colors: active) {
-  .holiday-silver > span {
-    -webkit-text-fill-color: CanvasText;
-    -webkit-text-stroke: 0;
-  }
-}
-
 :root {
   --background: #000000;
   --foreground: #ffffff;
