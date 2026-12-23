@@ -7,7 +7,7 @@ import { createPortal } from "react-dom";
 import type { ProductItem } from "../../../lib/products";
 import { realOfferIcon } from "../../../lib/offerImages";
 import { createOrderCode } from "../../../lib/orderCode";
-import { STEAM_PRICE_PER_DOLLAR } from "../../../lib/steamPricing";
+import { STEAM_ORIGINAL_PRICE_PER_DOLLAR, STEAM_PRICE_PER_DOLLAR } from "../../../lib/steamPricing";
 import { playBuyHaptic } from "../../components/haptics";
 
 const TELEGRAM_USERNAME = "Ecliptic_Store_PMR";
@@ -966,6 +966,7 @@ export function SteamTopupForm({ productName, productSlug }: { productName: stri
   const hasAmount = hasInput && numericAmount > 0;
   const isValidAmount = hasAmount && numericAmount >= 1;
   const priceRub = isValidAmount ? Math.round(numericAmount * rate) : 0;
+  const originalPriceRub = isValidAmount ? Math.round(numericAmount * STEAM_ORIGINAL_PRICE_PER_DOLLAR) : 0;
   const hasLogin = login.trim().length > 0;
   const limitMessage = rangeLimitMessage({
     hasAmount: hasInput,
@@ -1026,7 +1027,12 @@ export function SteamTopupForm({ productName, productSlug }: { productName: stri
         onInvalid={showNotice}
         className="mt-4 flex w-full items-center justify-center rounded-xl bg-indigo-500 px-3 py-3 text-sm font-bold text-white shadow-[0_10px_24px_rgba(99,102,241,0.24)] transition-all duration-300 hover:bg-indigo-400 active:scale-95"
       >
-        {isValidAmount ? `Пополнить за ${formatPriceTag(priceRub)}` : "Пополнить"}
+          <span>{isValidAmount ? `Пополнить за ${formatPriceTag(priceRub)}` : "Пополнить"}</span>
+          {isValidAmount && originalPriceRub > priceRub && (
+            <del className="ml-2 text-white decoration-red-400 decoration-2">
+              {formatPriceTag(originalPriceRub)}
+            </del>
+          )}
       </TelegramOrderLink>
       </div>
     </>
