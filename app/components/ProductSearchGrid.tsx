@@ -133,7 +133,7 @@ export default function ProductSearchGrid({ products }: { products: ProductCard[
         </div>
       </div>
 
-      <p className="text-center text-base font-medium text-white sm:text-lg">
+      <p className="holiday-handwriting mx-auto max-w-[900px] text-center text-[30px] text-white sm:text-[46px]">
         Новогодние скидки на все товары до 20%!
       </p>
 

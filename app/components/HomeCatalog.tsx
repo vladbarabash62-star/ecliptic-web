@@ -23,7 +23,7 @@ export default function HomeCatalog({
             <span>Ecliptic Store</span>
             <Image src="/loading-icon.png" alt="" width={80} height={80} className="h-[1.45em] w-[1.45em] object-contain" />
           </h1>
-          <h2 className="mx-auto mt-3 flex items-center justify-center gap-3 text-2xl font-black tracking-wide text-white drop-shadow-[0_2px_12px_rgba(255,255,255,0.22)] sm:mt-4 sm:text-4xl">
+          <h2 className="holiday-handwriting mx-auto mt-3 flex items-center justify-center gap-3 text-[44px] text-white drop-shadow-[0_2px_12px_rgba(255,255,255,0.22)] sm:mt-4 sm:text-[72px]">
             <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 shrink-0 text-amber-300 sm:h-7 sm:w-7" fill="currentColor">
               <path d="M12 1.5 14.7 9l7.8 3-7.8 2.8L12 22.5l-2.8-7.7L1.5 12l7.7-3z" />
             </svg>
