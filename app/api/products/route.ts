@@ -23,7 +23,6 @@ function publicOffer(offer: Product["offers"][number]) {
   return {
     label: productOffer.label,
     priceRub: productOffer.priceRub,
-    oldPriceRub: productOffer.oldPriceRub,
     icon: productOffer.icon,
     iconScale: productOffer.iconScale,
   };
