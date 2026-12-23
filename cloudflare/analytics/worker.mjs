@@ -1,4 +1,7 @@
-﻿const excludedVisitor = "8cf99251-32be-4daa-bd0a-4e9543668326";
+import { NotificationDispatcher, notificationRequest } from "./notifications.mjs";
+export { NotificationDispatcher };
+
+const excludedVisitor = "8cf99251-32be-4daa-bd0a-4e9543668326";
 const CHART_SNAPSHOT_KEY = "analytics:chart-snapshot:v1";
 const json = (body, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 
@@ -99,6 +102,7 @@ const worker = {
     if (!env.ANALYTICS_BRIDGE_SECRET || request.headers.get("Authorization") !== `Bearer ${env.ANALYTICS_BRIDGE_SECRET}`) return json({ error: "Unauthorized" }, 401);
     const path = new URL(request.url).pathname.replace(/^\/_analytics(?=\/|$)/, "");
     try {
+      if (path === "/notifications") return await notificationRequest(request, env);
       await ensureSchema(env);
       if (request.method === "GET" && path === "/events") {
         const url = new URL(request.url);

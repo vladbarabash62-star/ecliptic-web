@@ -5,6 +5,10 @@ import {
   markCustomerReferralClaimSent,
 } from "../../../../lib/customerAuth";
 import { rememberManagerChat } from "../../../../lib/telegramManagerStore";
+import {
+  configureNotificationCommands, formatNotificationDate, isNotificationBot, isNotificationManager,
+  notificationBridge, parseNotificationDate,
+} from "../../../../lib/telegramNotifications";
 import { savePendingTelegramLogin } from "../../../../lib/telegramLoginStore";
 import { createPendingTelegramLogin } from "../../../../lib/telegramLoginStore";
 import {
@@ -34,6 +38,7 @@ type TelegramUpdate = {
     message?: { chat?: { id?: number }; message_id?: number };
   };
   message?: {
+    message_id?: number;
     text?: string;
     reply_to_message?: { message_id?: number };
     entities?: Array<{ type?: string; offset?: number; length?: number; custom_emoji_id?: string }>;
@@ -185,6 +190,8 @@ async function sendManagerMenu(
               : "https://www.ecliptic.website",
           }],
           [{ text: "Аккаунты", callback_data: "edit_account_notice" }],
+          [{ text: "Уведомления", callback_data: "notify:start" }],
+          [{ text: "Команды", callback_data: "notify:menu" }],
         ],
       },
     }),
@@ -229,6 +236,7 @@ export async function POST(request: Request) {
   }
   const isRelevantUpdate =
     typeof update.message?.text === "string" ||
+    Boolean(update.message?.message_id && isNotificationManager(update.message.from, update.message.chat?.id)) ||
     Boolean(update.callback_query || update.business_connection || update.business_message);
   if (!isRelevantUpdate) return NextResponse.json({ ok: true, ignored: true });
 
@@ -241,6 +249,40 @@ export async function POST(request: Request) {
   const callback = update.callback_query;
   if (callback?.id) {
     await answerCallback(callback.id, token);
+    if (callback.data?.startsWith("notify:")) {
+      const chatId = callback.message?.chat?.id;
+      if (!secret || !isNotificationManager(callback.from, chatId) || !chatId) return NextResponse.json({ ok: true, ignored: true });
+      const action = callback.data.slice("notify:".length);
+      try {
+        if (action === "confirm" && !await isNotificationBot(token)) {
+          throw new Error("Токен не соответствует @Ecliptic_Store_BOT или Telegram недоступен. Рассылка не запущена.");
+        }
+        if (action === "menu") {
+          await sendPlainTelegramMessage(chatId, "Меню управления", token, {
+            inline_keyboard: [[{ text: "Уведомления", callback_data: "notify:start" }], [{ text: "Статус рассылки", callback_data: "notify:status" }]],
+          });
+        } else if (action === "start" || action === "cancel" || action === "stop" || action === "status" || action === "confirm") {
+          const result = await notificationBridge({ action, managerId: chatId });
+          if (action === "start") {
+            await sendPlainTelegramMessage(chatId, "Отправьте сообщение, которое нужно разослать. Можно текст, фото, видео или GIF с подписью.", token, {
+              inline_keyboard: [[{ text: "Отмена", callback_data: "notify:cancel" }]],
+            });
+          } else if (action === "confirm") {
+            await sendPlainTelegramMessage(chatId, `Рассылка запланирована. Получателей: ${Number(result.total)}. Интервал — не менее 3 секунд.`, token);
+          } else if (action === "status") {
+            const campaign = result.campaign as { state: string; sent: number; failed: number; total: number; at: number } | null;
+            await sendPlainTelegramMessage(chatId, campaign
+              ? `Статус: ${escapeHtml(campaign.state)}\nДата: ${formatNotificationDate(campaign.at)}\nОтправлено: ${campaign.sent}/${campaign.total}\nОшибок: ${campaign.failed}`
+              : "Рассылок пока нет.", token, { inline_keyboard: [[{ text: "Остановить рассылку", callback_data: "notify:stop" }]] });
+          } else {
+            await sendPlainTelegramMessage(chatId, action === "stop" ? "Рассылка остановлена." : "Создание рассылки отменено.", token);
+          }
+        }
+      } catch (error) {
+        await sendPlainTelegramMessage(chatId, escapeHtml(error instanceof Error ? error.message : "Ошибка планировщика."), token);
+      }
+      return NextResponse.json({ ok: true, notification: true });
+    }
     const callbackManager = String(callback.from?.username || "").replace(/^@/, "").toLowerCase() === "ecliptic_store_pmr";
     if (callbackManager && callback.message?.chat?.id && callback.data === "stars_start") {
       await saveTelegramStarsDraft({
@@ -350,6 +392,49 @@ export async function POST(request: Request) {
   const message = update.message;
   const text = message?.text || "";
 
+  if (!secret && message?.chat?.id && isNotificationManager(message.from, message.chat.id) &&
+      /^\/(?:kom|com|commands|notifications)(?:@\w+)?\s*$/i.test(text.trim())) {
+    await sendPlainTelegramMessage(message.chat.id, "Для уведомлений нужно настроить секрет вебхука Telegram.", token);
+    return NextResponse.json({ ok: true, notificationUnavailable: true });
+  }
+  if (secret && message?.chat?.id && isNotificationManager(message.from, message.chat.id)) {
+    const chatId = message.chat.id;
+    if (/^\/(?:kom|com|commands|notifications)(?:@\w+)?\s*$/i.test(text.trim())) {
+      if (!await isNotificationBot(token)) {
+        await sendPlainTelegramMessage(chatId, "Токен этого бота не соответствует @Ecliptic_Store_BOT или Telegram недоступен.", token);
+        return NextResponse.json({ ok: true, notificationBotMismatch: true });
+      }
+      await configureNotificationCommands(chatId, token);
+      await sendPlainTelegramMessage(chatId, "Меню управления", token, {
+        inline_keyboard: [[{ text: "Уведомления", callback_data: "notify:start" }], [{ text: "Статус рассылки", callback_data: "notify:status" }]],
+      });
+      return NextResponse.json({ ok: true, notificationMenu: true });
+    }
+    if (!text.startsWith("/") && message.message_id) {
+      try {
+        const result = await notificationBridge({ action: "input", managerId: chatId, messageId: message.message_id, at: parseNotificationDate(text) });
+        if (result.step === "date") {
+          await sendPlainTelegramMessage(chatId, "Когда начать рассылку? Отправьте дату и время в формате <b>ДД.ММ.ГГГГ ЧЧ:ММ</b> (время Кишинёва).", token);
+        } else if (result.step === "invalid_date") {
+          await sendPlainTelegramMessage(chatId, "Укажите будущую дату в формате ДД.ММ.ГГГГ ЧЧ:ММ по времени Кишинёва.", token);
+        } else if (result.step === "confirm") {
+          await sendPlainTelegramMessage(chatId, `Начать рассылку ${formatNotificationDate(Number(result.at))} по времени Кишинёва? Одно сообщение каждые 3 секунды.`, token, {
+            inline_keyboard: [[{ text: "Запланировать", callback_data: "notify:confirm" }], [{ text: "Отмена", callback_data: "notify:cancel" }]],
+          });
+        }
+        if (result.step !== "inactive") return NextResponse.json({ ok: true, notification: result.step });
+      } catch (error) {
+        // Keep the existing manager tools available if the bridge is down.
+        if (!text) return NextResponse.json({ ok: true, ignored: true });
+        console.error("Notification draft lookup failed", error instanceof Error ? error.message : "unknown");
+      }
+    }
+  }
+
+  if (secret && message?.chat?.id && message.from?.id === message.chat.id && isStartCommand(text)) {
+    await notificationBridge({ action: "register", managerId: message.chat.id }).catch(() => undefined);
+  }
+
   // A private-chat reply can preview a campaign without broadcasting it.
   // Telegram copies the original entities and media, including custom emoji.
   if (/^\/preview_discount(?:@\w+)?\s*$/i.test(text.trim()) && message?.chat?.id &&
@@ -385,6 +470,7 @@ export async function POST(request: Request) {
   const managerRemembered = await rememberManagerChat(message?.from?.username, message?.chat?.id);
   if (managerUsername === "ecliptic_store_pmr" && Number.isFinite(managerChat)) {
     if (isStartCommand(text)) {
+      if (secret) await configureNotificationCommands(managerChat, token);
       await sendManagerMenu(managerChat, token, message?.from);
       return NextResponse.json({ ok: true, managerMenu: true });
     }

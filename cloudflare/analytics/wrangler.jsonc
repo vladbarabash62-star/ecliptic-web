@@ -4,6 +4,8 @@
   "compatibility_date": "2026-10-14",
   "account_id": "d64238ddb9c9497affa5a4422d35a05a",
   "workers_dev": true,
+  "durable_objects": { "bindings": [{ "name": "NOTIFICATIONS", "class_name": "NotificationDispatcher" }] },
+  "migrations": [{ "tag": "notifications-v1", "new_sqlite_classes": ["NotificationDispatcher"] }],
   "routes": [{ "pattern": "ecliptic.website/_analytics/*", "zone_name": "ecliptic.website" }],
   "d1_databases": [{
     "binding": "DB",
