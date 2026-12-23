@@ -45,7 +45,7 @@ export async function generateTelegramSupportReply(question: string) {
   const key = apiKey();
   if (!key || !question.trim()) return null;
 
-  const products = await getProducts({ cached: false, promotions: true }).catch(() => []);
+  const products = await getProducts({ cached: false }).catch(() => []);
   const prompt = [
     "Ты безопасный консультант магазина Ecliptic Store.",
     "Отвечай кратко и вежливо на русском языке.",

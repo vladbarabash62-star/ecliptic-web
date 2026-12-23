@@ -7,7 +7,6 @@ import { createPortal } from "react-dom";
 import type { ProductItem } from "../../../lib/products";
 import { realOfferIcon } from "../../../lib/offerImages";
 import { createOrderCode } from "../../../lib/orderCode";
-import { plannedCatalogPrice } from "../../../lib/plannedCatalogPrice";
 import { playBuyHaptic } from "../../components/haptics";
 
 const TELEGRAM_USERNAME = "Ecliptic_Store_PMR";
@@ -1287,7 +1286,6 @@ export function ProductOffersWithDetails({
         if (shouldHideWorldOfTanksGoldOffer(productSlug, dividerTitle)) return null;
 
         const telegramOfferLabel = spotifyOfferLabel(productName, offer.label, dividerTitle);
-        const plannedPrice = plannedCatalogPrice(offer.priceRub);
         const message = formatPurchaseMessage(
           productName,
           telegramOfferLabel,
@@ -1316,11 +1314,6 @@ export function ProductOffersWithDetails({
                     <del className="relative top-0.5 ml-2 text-[0.68em] font-bold text-emerald-300/70">{formatPriceTag(offer.oldPriceRub)}</del>
                   )}
                 </div>
-                {plannedPrice !== undefined && (
-                  <span className="text-xs leading-tight text-emerald-300/75">
-                    Планируемая цена {formatPriceTag(plannedPrice)}
-                  </span>
-                )}
               </div>
             </div>
 
