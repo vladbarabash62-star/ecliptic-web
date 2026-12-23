@@ -6,7 +6,8 @@ import {
 } from "../../../../lib/customerAuth";
 import { rememberManagerChat } from "../../../../lib/telegramManagerStore";
 import {
-  configureNotificationCommands, formatNotificationDate, isNotificationBot, isNotificationManager,
+  configureNotificationCommands, formatNotificationDate, formatNotificationStatus, isNotificationBot, isNotificationManager,
+  notificationButtonMarkup,
   notificationBridge, parseNotificationDate,
 } from "../../../../lib/telegramNotifications";
 import { savePendingTelegramLogin } from "../../../../lib/telegramLoginStore";
@@ -157,6 +158,50 @@ async function sendPlainTelegramMessage(chatId: number, text: string, token: str
   return Boolean(response?.ok);
 }
 
+async function showNotificationPreview(chatId: number, token: string) {
+  const draft = await notificationBridge({ action: "get_preview", managerId: chatId });
+  const markup = notificationButtonMarkup(draft.button);
+  const response = await fetch(`https://api.telegram.org/bot${token}/copyMessage`, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ chat_id: chatId, from_chat_id: chatId, message_id: draft.messageId,
+      ...(markup ? { reply_markup: markup } : {}) }),
+    signal: AbortSignal.timeout(15000),
+  }).catch(() => null);
+  const result = await response?.json().catch(() => null) as { ok?: boolean } | null;
+  if (!result?.ok) {
+    await sendPlainTelegramMessage(chatId, "Не удалось показать предпросмотр. Проверьте исходное сообщение и ссылку.", token, {
+      inline_keyboard: [[{ text: "Повторить предпросмотр", callback_data: "notify:preview" }], [{ text: "Отмена", callback_data: "notify:cancel" }]],
+    });
+    return;
+  }
+  await notificationBridge({ action: "previewed", managerId: chatId });
+  await sendPlainTelegramMessage(chatId, "Так будет выглядеть рассылка. Теперь отправьте дату и время запуска по Кишинёву в формате <b>ДД.ММ.ГГГГ ЧЧ:ММ</b>.", token, {
+    inline_keyboard: [[{ text: "Изменить кнопку", callback_data: "notify:button" }, { text: "Без кнопки", callback_data: "notify:skip" }],
+      [{ text: "Отмена", callback_data: "notify:cancel" }]],
+  });
+}
+
+async function handleNotificationStep(chatId: number, result: Record<string, unknown>, token: string) {
+  const cancel = [{ text: "Отмена", callback_data: "notify:cancel" }];
+  if (result.step === "options") {
+    await sendPlainTelegramMessage(chatId, "Добавить кнопку со ссылкой к сообщению?", token, {
+      inline_keyboard: [[{ text: "Добавить кнопку", callback_data: "notify:button" }], [{ text: "Без кнопки", callback_data: "notify:skip" }], cancel],
+    });
+  } else if (result.step === "label" || result.step === "invalid_label") {
+    await sendPlainTelegramMessage(chatId, "Введите текст на кнопке, до 64 символов.", token, { inline_keyboard: [cancel] });
+  } else if (result.step === "url" || result.step === "invalid_url") {
+    await sendPlainTelegramMessage(chatId, "Отправьте ссылку, которая откроется при нажатии кнопки. Например, https://www.ecliptic.website/", token, { inline_keyboard: [cancel] });
+  } else if (result.step === "preview") {
+    await showNotificationPreview(chatId, token);
+  } else if (result.step === "invalid_date") {
+    await sendPlainTelegramMessage(chatId, "Укажите будущую дату в формате ДД.ММ.ГГГГ ЧЧ:ММ по времени Кишинёва.", token);
+  } else if (result.step === "confirm") {
+    await sendPlainTelegramMessage(chatId, `Отправить рассылку ${formatNotificationDate(Number(result.at))} по времени Кишинёва? По одному сообщению не чаще чем раз в 3 секунды.`, token, {
+      inline_keyboard: [[{ text: "Запланировать", callback_data: "notify:confirm" }], [{ text: "Изменить кнопку", callback_data: "notify:button" }], cancel],
+    });
+  }
+}
+
 async function answerCallback(callbackId: string, token: string) {
   await fetch(`https://api.telegram.org/bot${token}/answerCallbackQuery`, {
     method: "POST",
@@ -261,7 +306,9 @@ export async function POST(request: Request) {
           await sendPlainTelegramMessage(chatId, "Меню управления", token, {
             inline_keyboard: [[{ text: "Уведомления", callback_data: "notify:start" }], [{ text: "Статус рассылки", callback_data: "notify:status" }]],
           });
-        } else if (action === "start" || action === "cancel" || action === "stop" || action === "status" || action === "confirm") {
+        } else if (action === "preview") {
+          await showNotificationPreview(chatId, token);
+        } else if (["start", "cancel", "stop", "status", "confirm", "button", "skip"].includes(action)) {
           const result = await notificationBridge({ action, managerId: chatId });
           if (action === "start") {
             await sendPlainTelegramMessage(chatId, "Отправьте сообщение, которое нужно разослать. Можно текст, фото, видео или GIF с подписью.", token, {
@@ -270,10 +317,12 @@ export async function POST(request: Request) {
           } else if (action === "confirm") {
             await sendPlainTelegramMessage(chatId, `Рассылка запланирована. Получателей: ${Number(result.total)}. Интервал — не менее 3 секунд.`, token);
           } else if (action === "status") {
-            const campaign = result.campaign as { state: string; sent: number; failed: number; total: number; at: number } | null;
-            await sendPlainTelegramMessage(chatId, campaign
-              ? `Статус: ${escapeHtml(campaign.state)}\nДата: ${formatNotificationDate(campaign.at)}\nОтправлено: ${campaign.sent}/${campaign.total}\nОшибок: ${campaign.failed}`
-              : "Рассылок пока нет.", token, { inline_keyboard: [[{ text: "Остановить рассылку", callback_data: "notify:stop" }]] });
+            await sendPlainTelegramMessage(chatId, formatNotificationStatus(result.campaign), token, {
+              inline_keyboard: [[{ text: "Обновить статус", callback_data: "notify:status" }],
+                [{ text: "Остановить рассылку", callback_data: "notify:stop" }]],
+            });
+          } else if (action === "button" || action === "skip") {
+            await handleNotificationStep(chatId, result, token);
           } else {
             await sendPlainTelegramMessage(chatId, action === "stop" ? "Рассылка остановлена." : "Создание рассылки отменено.", token);
           }
@@ -412,16 +461,9 @@ export async function POST(request: Request) {
     }
     if (!text.startsWith("/") && message.message_id) {
       try {
-        const result = await notificationBridge({ action: "input", managerId: chatId, messageId: message.message_id, at: parseNotificationDate(text) });
-        if (result.step === "date") {
-          await sendPlainTelegramMessage(chatId, "Когда начать рассылку? Отправьте дату и время в формате <b>ДД.ММ.ГГГГ ЧЧ:ММ</b> (время Кишинёва).", token);
-        } else if (result.step === "invalid_date") {
-          await sendPlainTelegramMessage(chatId, "Укажите будущую дату в формате ДД.ММ.ГГГГ ЧЧ:ММ по времени Кишинёва.", token);
-        } else if (result.step === "confirm") {
-          await sendPlainTelegramMessage(chatId, `Начать рассылку ${formatNotificationDate(Number(result.at))} по времени Кишинёва? Одно сообщение каждые 3 секунды.`, token, {
-            inline_keyboard: [[{ text: "Запланировать", callback_data: "notify:confirm" }], [{ text: "Отмена", callback_data: "notify:cancel" }]],
-          });
-        }
+        const result = await notificationBridge({ action: "input", managerId: chatId, messageId: message.message_id,
+          text, at: parseNotificationDate(text) });
+        await handleNotificationStep(chatId, result, token);
         if (result.step !== "inactive") return NextResponse.json({ ok: true, notification: result.step });
       } catch (error) {
         // Keep the existing manager tools available if the bridge is down.

@@ -2,11 +2,24 @@ const reply = (body, status = 200) => Response.json(body, { status, headers: { "
 const validId = (id) => Number.isSafeInteger(id) && id > 0;
 const INTERVAL = 3000;
 const DELIVERY_URL = "https://www.ecliptic.website/api/telegram/notification-delivery";
+const validUrl = (value) => {
+  if (typeof value !== "string" || value.length > 2048) return false;
+  try {
+    const url = new URL(value);
+    return ["https:", "http:"].includes(url.protocol) && !url.username && !url.password;
+  } catch { return false; }
+};
+const summary = (c) => c ? {
+  sent: c.sent, failed: c.failed, total: c.total, at: c.at, state: c.state,
+  errors: c.errors || {}, lastAttemptAt: c.lastAttemptAt || null,
+  nextAttemptAt: c.nextAttemptAt || null, finishedAt: c.finishedAt || null,
+} : null;
 
 async function schema(db) {
   await db.batch([
     db.prepare("CREATE TABLE IF NOT EXISTS notification_subscribers (chat_id INTEGER PRIMARY KEY)"),
     db.prepare("CREATE TABLE IF NOT EXISTS notification_targets (campaign_id TEXT NOT NULL, chat_id INTEGER NOT NULL, PRIMARY KEY(campaign_id, chat_id))"),
+    db.prepare("CREATE TABLE IF NOT EXISTS notification_delivery_failures (chat_id INTEGER PRIMARY KEY, reason TEXT NOT NULL, updated_at INTEGER NOT NULL)"),
   ]);
 }
 
@@ -16,7 +29,10 @@ export async function notificationRequest(request, env) {
   if (!body || !validId(body.managerId)) return reply({ error: "Invalid request" }, 400);
   await schema(env.DB);
   if (body.action === "register") {
-    await env.DB.prepare("INSERT OR IGNORE INTO notification_subscribers(chat_id) VALUES (?)").bind(body.managerId).run();
+    await env.DB.batch([
+      env.DB.prepare("INSERT OR IGNORE INTO notification_subscribers(chat_id) VALUES (?)").bind(body.managerId),
+      env.DB.prepare("DELETE FROM notification_delivery_failures WHERE chat_id = ?").bind(body.managerId),
+    ]);
     return reply({ ok: true });
   }
   const stub = env.NOTIFICATIONS.get(env.NOTIFICATIONS.idFromName("dispatcher-v1"));
@@ -49,12 +65,14 @@ export class NotificationDispatcher {
       }
       if (input.action === "status") {
         const active = await this.ctx.storage.get("campaign");
-        return reply({ ok: true, campaign: active ? { sent: active.sent, failed: active.failed, total: active.total, at: active.at, state: active.state } : null });
+        return reply({ ok: true, campaign: summary(active) });
       }
       if (input.action === "stop") {
         const active = await this.ctx.storage.get("campaign");
         if (active) {
           active.state = "stopped";
+          active.finishedAt = Date.now();
+          active.nextAttemptAt = null;
           await this.ctx.storage.put("campaign", active);
           await this.ctx.storage.deleteAlarm();
         }
@@ -64,8 +82,20 @@ export class NotificationDispatcher {
       if (input.action === "input") {
         if (!draft) return reply({ ok: true, step: "inactive" });
         if (draft.step === "content" && validId(input.messageId)) {
-          await this.ctx.storage.put(key, { step: "date", messageId: input.messageId });
-          return reply({ ok: true, step: "date" });
+          await this.ctx.storage.put(key, { step: "options", messageId: input.messageId });
+          return reply({ ok: true, step: "options" });
+        }
+        if (draft.step === "label") {
+          const label = typeof input.text === "string" ? input.text.trim() : "";
+          if (!label || label.length > 64) return reply({ ok: true, step: "invalid_label" });
+          await this.ctx.storage.put(key, { ...draft, step: "url", label });
+          return reply({ ok: true, step: "url" });
+        }
+        if (draft.step === "url") {
+          const url = typeof input.text === "string" ? input.text.trim() : "";
+          if (!validUrl(url)) return reply({ ok: true, step: "invalid_url" });
+          await this.ctx.storage.put(key, { ...draft, step: "preview", button: { text: draft.label, url } });
+          return reply({ ok: true, step: "preview" });
         }
         if (draft.step === "date") {
           if (!Number.isSafeInteger(input.at) || input.at <= Date.now()) return reply({ ok: true, step: "invalid_date" });
@@ -75,13 +105,20 @@ export class NotificationDispatcher {
         return reply({ ok: true, step: "await_confirm" });
       }
       if (!draft) return reply({ error: "Сначала откройте уведомления." }, 400);
-      if (input.action === "content" && draft.step === "content" && validId(input.messageId)) {
-        await this.ctx.storage.put(key, { step: "date", messageId: input.messageId });
-        return reply({ ok: true, step: "date" });
+      if (input.action === "button" && ["options", "date", "confirm", "preview"].includes(draft.step)) {
+        await this.ctx.storage.put(key, { step: "label", messageId: draft.messageId });
+        return reply({ ok: true, step: "label" });
       }
-      if (input.action === "date" && draft.step === "date" && Number.isSafeInteger(input.at) && input.at > Date.now()) {
-        await this.ctx.storage.put(key, { ...draft, step: "confirm", at: input.at });
-        return reply({ ok: true, step: "confirm" });
+      if (input.action === "skip" && ["options", "label", "url", "preview", "date", "confirm"].includes(draft.step)) {
+        await this.ctx.storage.put(key, { step: "preview", messageId: draft.messageId });
+        return reply({ ok: true, step: "preview" });
+      }
+      if (input.action === "get_preview" && draft.step === "preview") {
+        return reply({ ok: true, messageId: draft.messageId, button: draft.button || null });
+      }
+      if (input.action === "previewed" && draft.step === "preview") {
+        await this.ctx.storage.put(key, { ...draft, step: "date" });
+        return reply({ ok: true, step: "date" });
       }
       if (input.action === "confirm" && draft.step === "confirm" && draft.at > Date.now()) {
         const previous = await this.ctx.storage.get("campaign");
@@ -102,9 +139,11 @@ export class NotificationDispatcher {
           await this.env.DB.batch(oldIds.slice(i, i + 80).map(chatId =>
             this.env.DB.prepare("INSERT OR IGNORE INTO notification_subscribers(chat_id) VALUES (?)").bind(chatId)));
         }
-        await this.env.DB.prepare("INSERT INTO notification_targets(campaign_id, chat_id) SELECT ?, chat_id FROM notification_subscribers WHERE chat_id != ?").bind(id, input.managerId).run();
+        await this.env.DB.prepare("INSERT INTO notification_targets(campaign_id, chat_id) SELECT ?, s.chat_id FROM notification_subscribers s WHERE s.chat_id != ? AND NOT EXISTS (SELECT 1 FROM notification_delivery_failures f WHERE f.chat_id = s.chat_id)").bind(id, input.managerId).run();
         const count = await this.env.DB.prepare("SELECT COUNT(*) AS n FROM notification_targets WHERE campaign_id = ?").bind(id).first();
-        const campaign = { id, managerId: input.managerId, messageId: draft.messageId, at: draft.at, state: "scheduled", sent: 0, failed: 0, total: Number(count?.n || 0), cursor: 0 };
+        const campaign = { id, managerId: input.managerId, messageId: draft.messageId, button: draft.button || null,
+          at: draft.at, state: "scheduled", sent: 0, failed: 0, errors: {}, total: Number(count?.n || 0), cursor: 0,
+          nextAttemptAt: draft.at };
         await this.ctx.storage.put("campaign", campaign);
         await this.ctx.storage.setAlarm(draft.at);
         await this.ctx.storage.delete(key);
@@ -121,6 +160,8 @@ export class NotificationDispatcher {
       const target = await this.env.DB.prepare("SELECT chat_id FROM notification_targets WHERE campaign_id = ? AND chat_id > ? ORDER BY chat_id LIMIT 1").bind(campaign.id, campaign.cursor).first();
       if (!target) {
         campaign.state = "done";
+        campaign.finishedAt = Date.now();
+        campaign.nextAttemptAt = null;
         await this.ctx.storage.put("campaign", campaign);
         await this.env.DB.prepare("DELETE FROM notification_targets WHERE campaign_id = ?").bind(campaign.id).run();
         return;
@@ -131,27 +172,39 @@ export class NotificationDispatcher {
         // The site owns the bot token. Never expose it to the browser or store it here.
         const response = await fetch(DELIVERY_URL, {
           method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + this.env.ANALYTICS_BRIDGE_SECRET },
-          body: JSON.stringify({ chatId: target.chat_id, sourceChatId: campaign.managerId, messageId: campaign.messageId }),
+          body: JSON.stringify({ chatId: target.chat_id, sourceChatId: campaign.managerId, messageId: campaign.messageId, button: campaign.button || null }),
           signal: AbortSignal.timeout(20000),
         });
         result = await response.json().catch(() => null);
         if (!response.ok && !result?.permanent && !result?.fatal) result = { retryAfter: 30 };
       } catch { result = { retryAfter: 30 }; }
       if (result?.fatal) {
-        campaign.state = "source_unavailable";
+        campaign.state = result.reason === "configuration" ? "configuration_error" : "source_unavailable";
+        campaign.lastAttemptAt = Date.now();
+        campaign.nextAttemptAt = null;
         await this.ctx.storage.put("campaign", campaign);
         return;
       }
-      if (result?.retryAfter) {
+      if (result?.retryAfter || !result) {
+        campaign.lastAttemptAt = Date.now();
+        campaign.nextAttemptAt = Date.now() + Math.max(3, Number(result?.retryAfter) || 30) * 1000;
         await this.ctx.storage.put("campaign", campaign);
-        await this.ctx.storage.setAlarm(Date.now() + Math.max(3, Number(result.retryAfter) || 30) * 1000);
+        await this.ctx.storage.setAlarm(campaign.nextAttemptAt);
         return;
       }
+      campaign.lastAttemptAt = Date.now();
       if (result?.ok) campaign.sent++;
-      else campaign.failed++;
+      else {
+        campaign.failed++;
+        const reason = ["blocked", "deactivated", "not_started", "forbidden", "unknown"].includes(result.reason) ? result.reason : "unknown";
+        campaign.errors = { ...(campaign.errors || {}), [reason]: (campaign.errors?.[reason] || 0) + 1 };
+        await this.env.DB.prepare("INSERT INTO notification_delivery_failures(chat_id, reason, updated_at) VALUES (?, ?, ?) ON CONFLICT(chat_id) DO UPDATE SET reason=excluded.reason, updated_at=excluded.updated_at")
+          .bind(target.chat_id, reason, Date.now()).run();
+      }
       campaign.cursor = target.chat_id;
+      campaign.nextAttemptAt = Date.now() + INTERVAL;
       await this.ctx.storage.put("campaign", campaign);
-      await this.ctx.storage.setAlarm(Date.now() + INTERVAL);
+      await this.ctx.storage.setAlarm(campaign.nextAttemptAt);
     });
   }
 }

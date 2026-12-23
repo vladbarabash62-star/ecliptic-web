@@ -1,5 +1,18 @@
 export const NOTIFICATION_TIME_ZONE = "Europe/Chisinau";
 
+export function notificationButtonMarkup(button: unknown) {
+  if (!button || typeof button !== "object") return undefined;
+  const { text, url } = button as { text?: unknown; url?: unknown };
+  if (typeof text !== "string" || !text.trim() || text.length > 64 || typeof url !== "string" || url.length > 2048) return undefined;
+  try {
+    const parsed = new URL(url);
+    if (!["http:", "https:"].includes(parsed.protocol) || parsed.username || parsed.password) return undefined;
+    return { inline_keyboard: [[{ text: text.trim(), url }]] };
+  } catch {
+    return undefined;
+  }
+}
+
 export function isNotificationManager(from: { id?: number; username?: string } | undefined, chatId?: number) {
   if (!from?.id || from.id !== chatId || !Number.isSafeInteger(chatId) || chatId! <= 0) return false;
   const configured = process.env.TELEGRAM_NOTIFICATION_MANAGER_ID?.trim();
@@ -30,6 +43,38 @@ export function formatNotificationDate(at: number) {
   return new Intl.DateTimeFormat("ru-RU", {
     timeZone: NOTIFICATION_TIME_ZONE, dateStyle: "short", timeStyle: "short",
   }).format(new Date(at));
+}
+
+export function formatNotificationStatus(value: unknown) {
+  if (!value || typeof value !== "object") return "Рассылок пока нет.";
+  const c = value as {
+    state: string; at: number; sent: number; failed: number; total: number;
+    errors?: Record<string, number>; lastAttemptAt?: number | null; nextAttemptAt?: number | null; finishedAt?: number | null;
+  };
+  const states: Record<string, string> = {
+    scheduled: "Запланирована", running: "Отправляется", done: "Завершена", stopped: "Остановлена",
+    source_unavailable: "Остановлена — исходное сообщение недоступно",
+    configuration_error: "Остановлена — ошибка настройки Telegram",
+  };
+  const reasons: Record<string, string> = {
+    blocked: "Бот заблокирован", deactivated: "Аккаунт удалён", not_started: "Чат недоступен или бот не запущен",
+    forbidden: "Telegram запретил отправку", unknown: "Другая ошибка",
+  };
+  const errors = c.errors || {};
+  const recorded = Object.values(errors).reduce((sum, count) => sum + count, 0);
+  const lines = [
+    `Статус: ${states[c.state] || "Неизвестен"}`,
+    `Дата запуска: ${formatNotificationDate(c.at)}`,
+    `Отправлено: ${c.sent} из ${c.total}`,
+    `Ошибок: ${c.failed}`,
+    `Осталось: ${Math.max(0, c.total - c.sent - c.failed)}`,
+  ];
+  for (const [key, label] of Object.entries(reasons)) if (errors[key]) lines.push(`• ${label} — ${errors[key]}`);
+  if (c.failed > recorded) lines.push(`• Без сохранённой причины — ${c.failed - recorded}`);
+  if (c.lastAttemptAt) lines.push(`Последняя попытка: ${formatNotificationDate(c.lastAttemptAt)}`);
+  if (c.nextAttemptAt) lines.push(`Следующая попытка: ${formatNotificationDate(c.nextAttemptAt)}`);
+  if (c.finishedAt) lines.push(`Завершение: ${formatNotificationDate(c.finishedAt)}`);
+  return lines.join("\n");
 }
 
 export async function notificationBridge(payload: Record<string, unknown>) {
