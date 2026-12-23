@@ -1307,9 +1307,12 @@ export function ProductOffersWithDetails({
             />
             <div className="offer-copy flex h-12 min-w-0 flex-col justify-center overflow-hidden">
               <p className="offer-title truncate text-sm font-bold leading-none text-white sm:text-base">{offer.label}</p>
-              <p className="offer-price font-black text-emerald-300" style={priceTagStyle(offer.priceRub)}>
-                {formatPriceTag(offer.priceRub)}
-              </p>
+              <div className="offer-price font-black text-emerald-300" style={priceTagStyle(offer.priceRub)}>
+                <span>{formatPriceTag(offer.priceRub)}</span>
+                {offer.oldPriceRub !== undefined && (
+                  <del className="relative top-0.5 ml-2 text-[0.68em] font-bold text-emerald-300/70">{formatPriceTag(offer.oldPriceRub)}</del>
+                )}
+              </div>
             </div>
 
             <TelegramOrderLink

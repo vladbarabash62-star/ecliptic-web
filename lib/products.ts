@@ -2,6 +2,7 @@ export type ProductOffer = {
   type?: "offer";
   label: string;
   priceRub: number;
+  oldPriceRub?: number;
   icon?: string;
   iconScale?: number;
   messageTemplate?: string;

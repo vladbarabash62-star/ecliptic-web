@@ -472,7 +472,7 @@ async function resolveOrderPayment(orderMessage: string, orderCode: string): Pro
   const parsed = parseOrderCode(orderCode);
   if (!parsed) return { amount: "", hasPayment: false };
 
-  const products = await getProducts({ cached: true }).catch(() => []);
+  const products = await getProducts({ cached: true, promotions: true }).catch(() => []);
   const product = products.find((candidate) => {
     if (parsed.alias) return compactProductCode(candidate.slug) === parsed.alias;
     return candidate.slug.toLowerCase().replace(/[^a-z0-9]/g, "").startsWith(parsed.legacyPrefix || "");
@@ -603,7 +603,7 @@ async function resolveProductRequest(orderMessage: string): Promise<ResolvedOrde
   // Bot traffic must use the short-lived catalog cache. A live Cloudflare
   // state read can take several seconds or fail during a cold start; an empty
   // result here makes the bot look random even though the catalog is healthy.
-  const products = await getProducts({ cached: true }).catch(() => []);
+  const products = await getProducts({ cached: true, promotions: true }).catch(() => []);
   const matchedProducts = products.map((product) => {
     const aliases = [
       product.name,
@@ -1203,7 +1203,7 @@ export async function processTelegramPaymentUpdate(update: TelegramUpdate) {
     } else if (!orderCode && isContextFollowUp(message.text)) {
       const context = await getTelegramProductContext(message.chat.id).catch(() => null);
       if (context) {
-        const products = await getProducts({ cached: true }).catch(() => []);
+        const products = await getProducts({ cached: true, promotions: true }).catch(() => []);
         const product = products.find((candidate) => candidate.slug === context.productSlug);
         if (product) {
           const asksForPayment = isInstantPurchaseRequest(message.text, product) || isPaymentDetailsRequest(message.text);
@@ -1226,7 +1226,7 @@ export async function processTelegramPaymentUpdate(update: TelegramUpdate) {
         return NextResponse.json({ ok: true, ignored: "payment-details-without-order" });
       }
       if (context) {
-        const products = await getProducts({ cached: true }).catch(() => []);
+        const products = await getProducts({ cached: true, promotions: true }).catch(() => []);
         const product = products.find((candidate) => candidate.slug === context.productSlug);
         if (product) {
           const contextPayment: ResolvedOrderPayment = {

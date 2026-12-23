@@ -1,3 +1,4 @@
+import { applyTelegramPromotions } from "./telegramPromotions";
 import { products, type Product, type ProductItem, type ProductOffer } from "./products";
 import { unstable_cache } from "next/cache";
 import { redisPipeline } from "./security";
@@ -288,6 +289,7 @@ function migrateRobloxOfferLabels(slug: string, offers: Product["offers"]) {
 
 type ProductReadOptions = {
   cached?: boolean;
+  promotions?: boolean;
 };
 
 async function readProductStorageUncached(options: ProductReadOptions = {}): Promise<ProductStorage> {
@@ -439,10 +441,12 @@ async function getProductsInternal(options: ProductReadOptions = {}) {
 
 export async function getProducts(options: ProductReadOptions = {}) {
   try {
-    return await getProductsInternal(options);
+    const result = await getProductsInternal(options);
+    return options.promotions ? applyTelegramPromotions(result) : result;
   } catch {
     // A bad admin override must never take down the public catalog.
-    return products.map((product) => ({ ...product, baseSlug: product.slug }));
+    const fallback = products.map((product) => ({ ...product, baseSlug: product.slug }));
+    return options.promotions ? applyTelegramPromotions(fallback) : fallback;
   }
 }
 
