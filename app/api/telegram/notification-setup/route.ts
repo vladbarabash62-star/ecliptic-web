@@ -1,4 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
+import { notificationBridge } from "../../../../lib/telegramNotifications";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -28,6 +29,11 @@ export async function POST(request: Request) {
     const target = (process.env.TELEGRAM_NOTIFICATION_BOT_USERNAME || "Ecliptic_Store_BOT").replace(/^@/, "");
     const matches = Boolean(me.ok && username.toLowerCase() === target.toLowerCase());
     const webhook = String(info.result?.url || "");
+    if (body?.action === "verify") {
+      await notificationBridge({ action: "status", managerId: 1 });
+      return Response.json({ ok: true, username, matches, webhook, pending: info.result?.pending_update_count || 0,
+        lastErrorDate: info.result?.last_error_date || null });
+    }
     if (body?.action === "inspect") return Response.json({ ok: Boolean(me.ok && info.ok), username, matches, webhook });
     if (body?.action !== "configure" || !matches || !info.ok || !process.env.TELEGRAM_WEBHOOK_SECRET) {
       return Response.json({ error: "Configuration requirements not met", username, matches }, { status: 409 });
