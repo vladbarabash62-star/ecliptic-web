@@ -15,6 +15,25 @@ const silverLettering: CSSProperties = {
   WebkitTextStroke: "0.45px #d5dce3",
 };
 
+const greetingFont = `
+  @font-face {
+    font-family: "Great Vibes Holiday";
+    src: url("/fonts/great-vibes-cyrillic.woff2") format("woff2");
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+  }
+  @font-face {
+    font-family: "Great Vibes Holiday";
+    src: url("/fonts/great-vibes-latin.woff2") format("woff2");
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  }
+`;
+
 export type HomeCatalogProduct = Pick<Product, "name" | "slug" | "icon" | "iconScale">;
 
 export default function HomeCatalog({
@@ -32,16 +51,15 @@ export default function HomeCatalog({
             <span>Ecliptic Store</span>
             <Image src="/loading-icon.png" alt="" width={80} height={80} className="h-[1.45em] w-[1.45em] object-contain" />
           </h1>
-          <h2 className="mx-auto mt-4 max-w-[1200px] text-center" style={{
-            fontFamily: 'Georgia, "Times New Roman", serif',
-            fontSize: "clamp(22px, 3.5vw, 52px)",
+          <style>{greetingFont}</style>
+          <h2 className="mx-auto mt-3 text-center" style={{
+            fontFamily: '"Great Vibes Holiday", cursive',
+            fontSize: "clamp(42px, 7vw, 104px)",
             fontWeight: 400,
-            lineHeight: 1.12,
-            textTransform: "uppercase",
-            color: "#e5e7eb",
+            lineHeight: 1.3,
+            color: "#ffffff",
           }}>
-            <span style={silverLettering}>Новогодние скидки на все товары до</span>
-            <span style={{ ...silverLettering, fontSize: "1.7em", lineHeight: 1.05 }}>20%!</span>
+            С Новым Годом!
           </h2>
         </div>
 
@@ -58,6 +76,17 @@ export default function HomeCatalog({
           </a>
         </div>
 
+        <p className="mx-auto mb-8 max-w-[1200px] text-center" style={{
+          fontFamily: 'Georgia, "Times New Roman", serif',
+          fontSize: "clamp(22px, 3.5vw, 52px)",
+          fontWeight: 400,
+          lineHeight: 1.12,
+          textTransform: "uppercase",
+          color: "#e5e7eb",
+        }}>
+          <span style={silverLettering}>Новогодние скидки на все товары до</span>
+          <span style={{ ...silverLettering, fontSize: "1.7em", lineHeight: 1.05 }}>20%!</span>
+        </p>
         <ProductSearchGrid products={products} />
       </div>
     </main>
