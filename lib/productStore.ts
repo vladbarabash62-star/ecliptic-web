@@ -1,5 +1,6 @@
 import { products, type Product, type ProductItem, type ProductOffer } from "./products";
 import { applyCatalogPriceIncrease, CATALOG_PRICE_REVISION } from "./catalogPriceIncrease";
+import { applySteamRate } from "./steamPricing";
 import { unstable_cache } from "next/cache";
 import { redisPipeline } from "./security";
 import { readAdminFallback, writeAdminFallback } from "./adminFallbackStore";
@@ -421,7 +422,7 @@ async function getProductsInternal(options: ProductReadOptions = {}) {
   );
   // Stored admin overrides can be older than the current schema. Sanitize the
   // final merged payload so malformed markup can never reach the public UI.
-  const sanitizedProducts = applyCatalogPriceIncrease(mergedProducts.map(sanitizeProduct), storage.catalogPriceRevision);
+  const sanitizedProducts = applySteamRate(applyCatalogPriceIncrease(mergedProducts.map(sanitizeProduct), storage.catalogPriceRevision));
   const productOrder = storage.order;
 
   if (!productOrder.length) return sanitizedProducts;
@@ -445,7 +446,7 @@ export async function getProducts(options: ProductReadOptions = {}) {
     return await getProductsInternal(options);
   } catch {
     // A bad admin override must never take down the public catalog.
-    return applyCatalogPriceIncrease(products.map((product) => ({ ...product, baseSlug: product.slug })));
+    return applySteamRate(applyCatalogPriceIncrease(products.map((product) => ({ ...product, baseSlug: product.slug }))));
   }
 }
 

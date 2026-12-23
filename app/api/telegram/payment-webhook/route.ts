@@ -1,3 +1,4 @@
+import { STEAM_PRICE_PER_DOLLAR } from "../../../../lib/steamPricing";
 ﻿import { after, NextResponse } from "next/server";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -463,7 +464,7 @@ function replyPolicy(product?: Product, hasPayment = false) {
 function catalogOfferPrice(product: Product, offer: Extract<Product["offers"][number], { priceRub: number }>) {
   if (product.slug.toLowerCase() === "steam") {
     const dollars = Number(offer.label.match(/(\d+(?:[.,]\d+)?)\s*\$/)?.[1]?.replace(",", "."));
-    if (Number.isFinite(dollars) && dollars > 0) return dollars * 21;
+    if (Number.isFinite(dollars) && dollars > 0) return dollars * STEAM_PRICE_PER_DOLLAR;
   }
   return offer.priceRub;
 }

@@ -7,6 +7,7 @@ import { createPortal } from "react-dom";
 import type { ProductItem } from "../../../lib/products";
 import { realOfferIcon } from "../../../lib/offerImages";
 import { createOrderCode } from "../../../lib/orderCode";
+import { STEAM_PRICE_PER_DOLLAR } from "../../../lib/steamPricing";
 import { playBuyHaptic } from "../../components/haptics";
 
 const TELEGRAM_USERNAME = "Ecliptic_Store_PMR";
@@ -960,7 +961,7 @@ export function SteamTopupForm({ productName, productSlug }: { productName: stri
   const [login, setLogin] = useState("");
   const { notice, isVisible, showNotice } = useOrderNotice();
   const numericAmount = Math.max(0, Number(amount) || 0);
-  const rate = numericAmount >= 100 ? 20 : 21;
+  const rate = STEAM_PRICE_PER_DOLLAR;
   const hasInput = amount.trim().length > 0;
   const hasAmount = hasInput && numericAmount > 0;
   const isValidAmount = hasAmount && numericAmount >= 1;
