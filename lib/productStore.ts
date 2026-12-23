@@ -1,4 +1,5 @@
 import { products, type Product, type ProductItem, type ProductOffer } from "./products";
+import { applyCatalogPriceIncrease, CATALOG_PRICE_REVISION } from "./catalogPriceIncrease";
 import { unstable_cache } from "next/cache";
 import { redisPipeline } from "./security";
 import { readAdminFallback, writeAdminFallback } from "./adminFallbackStore";
@@ -32,6 +33,7 @@ type ProductStorage = {
   order: string[];
   overrides: ProductOverrides;
   version: number;
+  catalogPriceRevision?: number;
 };
 
 function hasDividers(offers: Product["offers"]) {
@@ -101,13 +103,14 @@ function normalizeProductStorage(value: unknown): ProductStorage {
     return { hiddenBaseSlugs: [], order: [], overrides: {}, version: PRODUCT_STORAGE_VERSION };
   }
 
-  const stored = value as { hiddenBaseSlugs?: unknown; order?: unknown; overrides?: unknown; version?: unknown };
+  const stored = value as { hiddenBaseSlugs?: unknown; order?: unknown; overrides?: unknown; version?: unknown; catalogPriceRevision?: unknown };
   if (stored.overrides && typeof stored.overrides === "object" && !Array.isArray(stored.overrides)) {
     return {
       hiddenBaseSlugs: normalizeHiddenBaseSlugs(stored.hiddenBaseSlugs),
       order: normalizeProductOrder(stored.order),
       overrides: normalizeOverrides(stored.overrides),
       version: typeof stored.version === "number" ? stored.version : 1,
+      catalogPriceRevision: stored.catalogPriceRevision === CATALOG_PRICE_REVISION ? CATALOG_PRICE_REVISION : undefined,
     };
   }
 
@@ -418,7 +421,7 @@ async function getProductsInternal(options: ProductReadOptions = {}) {
   );
   // Stored admin overrides can be older than the current schema. Sanitize the
   // final merged payload so malformed markup can never reach the public UI.
-  const sanitizedProducts = mergedProducts.map(sanitizeProduct);
+  const sanitizedProducts = applyCatalogPriceIncrease(mergedProducts.map(sanitizeProduct), storage.catalogPriceRevision);
   const productOrder = storage.order;
 
   if (!productOrder.length) return sanitizedProducts;
@@ -442,7 +445,7 @@ export async function getProducts(options: ProductReadOptions = {}) {
     return await getProductsInternal(options);
   } catch {
     // A bad admin override must never take down the public catalog.
-    return products.map((product) => ({ ...product, baseSlug: product.slug }));
+    return applyCatalogPriceIncrease(products.map((product) => ({ ...product, baseSlug: product.slug })));
   }
 }
 
@@ -486,7 +489,7 @@ export function buildProductStorage(nextProducts: Product[]): ProductStorage {
 
   const hiddenBaseSlugs = products.filter((product) => !usedBaseSlugs.has(product.slug)).map((product) => product.slug);
 
-  return { hiddenBaseSlugs, order, overrides, version: PRODUCT_STORAGE_VERSION };
+  return { hiddenBaseSlugs, order, overrides, version: PRODUCT_STORAGE_VERSION, catalogPriceRevision: CATALOG_PRICE_REVISION };
 }
 
 export async function saveProducts(nextProducts: Product[]) {
