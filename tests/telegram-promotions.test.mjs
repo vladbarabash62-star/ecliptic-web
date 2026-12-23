@@ -8,9 +8,9 @@ const stars = make("telegram-stars", [50, 100, 150, 200, 250, 350, 500, 750, 100
 const premium = make("telegram-premium", [1, 1, 3, 6, 12], [95, 125, 230, 320, 540]);
 const other = make("other", [1], [100]);
 const [s, p, unchanged] = applyTelegramPromotions([stars, premium, other]);
-assert.deepEqual(s.offers.map(x => x.priceRub), [20, 38, 58, 70, 90, 125, 165, 250, 335]);
+assert.deepEqual(s.offers.map(x => x.priceRub), [18, 38, 58, 70, 90, 125, 165, 250, 335]);
 assert.deepEqual(p.offers.map(x => x.priceRub), [90, 120, 225, 315, 530]);
-assert.equal(s.offers[0].oldPriceRub, undefined);
+assert.equal(s.offers[0].oldPriceRub, 20);
 assert.equal(s.offers[1].oldPriceRub, 40);
 assert.equal(stars.offers[1].priceRub, 40);
 assert.equal(unchanged, other);

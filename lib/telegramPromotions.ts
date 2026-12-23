@@ -1,7 +1,7 @@
 import type { Product } from "./products";
 
 // Discounts are derived from the editable catalog prices.
-const starsDiscounts: Record<number, number> = { 50: 0, 100: 2, 150: 2, 200: 5, 250: 5, 350: 5, 500: 10, 750: 10, 1000: 10 };
+const starsDiscounts: Record<number, number> = { 50: 2, 100: 2, 150: 2, 200: 5, 250: 5, 350: 5, 500: 10, 750: 10, 1000: 10 };
 const premiumDiscounts: Record<number, number> = { 1: 5, 3: 5, 6: 5, 12: 10 };
 
 export function applyTelegramPromotions(products: Product[]): Product[] {
