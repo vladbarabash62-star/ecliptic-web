@@ -35,6 +35,7 @@ type TelegramUpdate = {
   };
   message?: {
     text?: string;
+    reply_to_message?: { message_id?: number };
     entities?: Array<{ type?: string; offset?: number; length?: number; custom_emoji_id?: string }>;
     chat?: {
       id?: number;
@@ -348,6 +349,28 @@ export async function POST(request: Request) {
   }
   const message = update.message;
   const text = message?.text || "";
+
+  // A private-chat reply can preview a campaign without broadcasting it.
+  // Telegram copies the original entities and media, including custom emoji.
+  if (/^\/preview_discount(?:@\w+)?\s*$/i.test(text.trim()) && message?.chat?.id &&
+      message.from?.id === message.chat.id && message.reply_to_message?.message_id) {
+    const response = await fetch(`https://api.telegram.org/bot${token}/copyMessage`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        chat_id: message.chat.id,
+        from_chat_id: message.chat.id,
+        message_id: message.reply_to_message.message_id,
+        reply_markup: {
+          inline_keyboard: [[{ text: "Получить скидку", url: "https://www.ecliptic.website/" }]],
+        },
+      }),
+    }).catch(() => null);
+    if (!response?.ok) {
+      await sendPlainTelegramMessage(message.chat.id, "Не удалось скопировать сообщение для предпросмотра.", token);
+    }
+    return NextResponse.json({ ok: true, discountPreview: Boolean(response?.ok) });
+  }
 
   // Keep the exact premium emoji used in the account-safety notice. Only the
   // known notice is accepted, so ordinary customer messages cannot overwrite it.
