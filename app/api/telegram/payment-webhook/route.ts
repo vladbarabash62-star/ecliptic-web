@@ -16,10 +16,9 @@ import {
   type PendingTelegramOrder,
 } from "../../../../lib/telegramPendingOrderStore";
 import {
-  getTelegramAccountNoticeTemplate,
   saveTelegramAccountNoticeTemplateDirect,
 } from "../../../../lib/telegramCustomEmojiStore";
-import { claimDailyGreeting, claimInactiveChatNotice, claimWelcomeWithin, noteTelegramChatActivity } from "../../../../lib/telegramDailyGreetingStore";
+import { claimDailyGreeting, claimInactiveChatNotice, noteTelegramChatActivity } from "../../../../lib/telegramDailyGreetingStore";
 import { markTelegramChatOrder, noteTelegramCustomerMessage } from "../../../../lib/telegramChatHistoryStore";
 import { getTelegramProductContext, saveTelegramProductContext } from "../../../../lib/telegramProductContextStore";
 import { compactProductCode } from "../../../../lib/orderCode";
@@ -171,14 +170,6 @@ function isAccountNoticeTemplate(text?: string) {
   return Boolean(text && /Важно!\s*Прочтите\s+перед\s+входом\s+в\s+аккаунт/i.test(text));
 }
 
-function isDesiredAccountNoticeTemplate(text?: string) {
-  return Boolean(text
-    && /Прочтите\s+перед\s+входом\s+в\s+аккаунт/i.test(text)
-    && /ключ\s+доступа/i.test(text)
-    && /облачн(?:ый|ого)\s+парол/i.test(text)
-    && /Не\s+спамьте\s+и\s+не\s+делайте\s+рассылок/i.test(text));
-}
-
 function accountNoticeEntities(message: TelegramMessage) {
   return (message.entities || [])
     .filter((entity) => entity.type && Number.isFinite(entity.offset) && Number.isFinite(entity.length))
@@ -188,18 +179,6 @@ function accountNoticeEntities(message: TelegramMessage) {
       length: Number(entity.length),
       ...(entity.custom_emoji_id ? { custom_emoji_id: entity.custom_emoji_id } : {}),
     }));
-}
-
-function extractOrderAmount(message: string) {
-  const payment = message.match(/К оплате\s*:\s*([^\n]+)/i);
-  if (payment?.[1]) return payment[1].trim();
-  const fallback = message.match(/(?:оплате|Сумма)\s*:\s*([^\n]+)/i);
-  return fallback?.[1]?.trim() || "уточняется";
-}
-
-function displayPaymentAmount(amount: string, product?: Product) {
-  if (product?.slug !== "sbp-payment") return amount;
-  return amount.replace(/\s*р\s*ПМР\b/i, " рублей");
 }
 
 function extractOrderField(message: string, field: string) {
@@ -442,24 +421,6 @@ const MANAGER_CONTACT_SLUGS = new Set([
   "twitch",
   "ton",
 ]);
-
-function replyPolicy(product?: Product, hasPayment = false) {
-  const slug = product?.slug.toLowerCase() || "";
-  const hasSellableOffers = Boolean(product?.offers.some((offer) =>
-    offer.type !== "divider" && typeof offer.priceRub === "number" && offer.priceRub > 0
-  ));
-
-  // A concrete order code with a resolved amount is a payment request even if
-  // the catalog lookup is temporarily stale. Keep only explicit manager-only
-  // products on the manual-contact path.
-  if (hasPayment && (!product || !MANAGER_CONTACT_SLUGS.has(slug))) return "payment" as const;
-
-  // A concrete site offer is always paid through the fixed payment block.
-  // Manager-only replies are reserved for products without a selectable price.
-  if (MANAGER_CONTACT_SLUGS.has(slug) && !hasSellableOffers) return "manager" as const;
-  if (!hasSellableOffers) return "manager" as const;
-  return hasPayment ? "payment" as const : "manager" as const;
-}
 
 function catalogOfferPrice(product: Product, offer: Extract<Product["offers"][number], { priceRub: number }>) {
   if (product.slug.toLowerCase() === "steam") {
@@ -765,13 +726,7 @@ async function sendPriceAnswer(
 
 async function sendOrderInstructions(
   chatId: number,
-  orderMessage: string,
   businessConnectionId?: string,
-  paymentAmount?: string,
-  hasPayment = false,
-  productData?: Product,
-  offerLabel?: string,
-  suppressWelcome = false,
   replyNotBefore?: number
 ) {
   if (replyNotBefore !== undefined) {
@@ -780,113 +735,12 @@ async function sendOrderInstructions(
   } else {
     await showTyping(chatId, businessConnectionId);
   }
-  const category = extractOrderCategory(orderMessage);
-  const product = extractOrderProduct(orderMessage);
-  const displayCategory = category.value === "не указан" ? productData?.name || category.value : category.value;
-  const displayProduct = product === "Заказ" ? offerLabel || productData?.name || product : product;
-  const policy = replyPolicy(productData, hasPayment);
-  const isTelegramAccount = displayCategory.trim().toLowerCase() === "telegram" && /аккаунт/i.test(displayProduct);
-  const fallbackAccountSafetyNotice = isTelegramAccount
-    ? [
-        "❗️ <b>Важно! Прочтите перед входом в аккаунт</b> ❗️",
-        "",
-        "После передачи аккаунта <b>ответственность за его дальнейшее использование несете только вы.</b>",
-        "",
-        "<b>Обязательно:</b>",
-        "",
-        "⏳ <b>Первые 48 часов</b> минимизируйте  действия в аккаунте.",
-        "",
-        "🛡 <b>Установите ключ доступа</b> (физический или виртуальный)",
-        "",
-        "😎 <b>Включите облачный пароль</b> для защиты аккаунта",
-        "",
-        "❌ <b>Не спамьте и не делайте рассылок</b>",
-        "",
-        "❗️ При нарушении правил мы не несём ответственности за блокировки, ограничения и сохранность аккаунта. Дополнительно.",
-      ].join("\n")
-    : "";
-  const welcomeText = "<b>Здравствуйте, добро пожаловать в Ecliptic Store!</b>";
-  const workingHoursNotice = isQuietHours()
-    ? [
-        "",
-        "<b>Рабочее время: с 08:00 до 00:00.</b>",
-        "<b>В нерабочее время могу ответить не сразу, так как отдыхаю.</b>",
-      ].join("\n")
-    : "";
-  if (policy === "manager") {
-    const response = await telegram("sendMessage", {
-      chat_id: chatId,
-      ...(businessConnectionId ? { business_connection_id: businessConnectionId } : {}),
-      parse_mode: "HTML",
-      text: suppressWelcome
-        ? `<b>В ближайшее время с вами свяжется менеджер.</b>${workingHoursNotice}`
-        : `${welcomeText}\n\n<b>В ближайшее время с вами свяжется менеджер.</b>${workingHoursNotice}`,
-    });
-    return Boolean(response);
-  }
-  const paymentLines = [
-    `<b>${category.label}: ${escapeHtml(displayCategory)}</b>`,
-    `<b>Товар: ${escapeHtml(displayProduct)}</b>`,
-    "",
-    "<b>Реквизиты для оплаты переводилкой:</b>",
-    "",
-    "<b>Номер получателя: <code>77534682</code></b>",
-    "<b>Получатель: Владислав Б</b>",
-    `<b>Сумма к оплате: ${escapeHtml(displayPaymentAmount(paymentAmount || extractOrderAmount(orderMessage), productData))}</b>`,
-  ];
-  if (productData?.slug.toLowerCase() === "world-of-tanks") {
-    paymentLines.push("", "<b>После оплаты отправьте данные вашего аккаунта: логин и пароль.</b>");
-  } else {
-    paymentLines.push("", "<b>После оплаты отправьте сюда скриншот операции.</b>");
-  }
-  if (workingHoursNotice) paymentLines.push(workingHoursNotice);
-  const paymentText = paymentLines.join("\n");
-  if (suppressWelcome) {
-    const response = await telegram("sendMessage", {
-      chat_id: chatId,
-      ...(businessConnectionId ? { business_connection_id: businessConnectionId } : {}),
-      parse_mode: "HTML",
-      text: paymentText,
-    });
-    if (!response || !isTelegramAccount) return Boolean(response);
-    const customTemplate = await getTelegramAccountNoticeTemplate();
-    const notice = customTemplate && isDesiredAccountNoticeTemplate(customTemplate.text)
-      ? customTemplate
-      : { text: fallbackAccountSafetyNotice, entities: [] };
-    const noticeResponse = await telegram("sendMessage", {
-      chat_id: chatId,
-      ...(businessConnectionId ? { business_connection_id: businessConnectionId } : {}),
-      text: notice.text,
-      ...(notice.entities.length ? { entities: notice.entities } : { parse_mode: "HTML" }),
-    });
-    return Boolean(noticeResponse);
-  }
-  await telegram("sendMessage", {
-    chat_id: chatId,
-    ...(businessConnectionId ? { business_connection_id: businessConnectionId } : {}),
-    parse_mode: "HTML",
-    text: welcomeText,
-  });
-
-  // The payment details follow immediately after the short greeting delay.
   const response = await telegram("sendMessage", {
     chat_id: chatId,
     ...(businessConnectionId ? { business_connection_id: businessConnectionId } : {}),
-    parse_mode: "HTML",
-    text: paymentText,
+    text: "В ближайшее время с вами свяжется менеджер.",
   });
-  if (!response || !isTelegramAccount) return Boolean(response);
-  const customTemplate = await getTelegramAccountNoticeTemplate();
-  const notice = customTemplate && isDesiredAccountNoticeTemplate(customTemplate.text)
-    ? customTemplate
-    : { text: fallbackAccountSafetyNotice, entities: [] };
-  const noticeResponse = await telegram("sendMessage", {
-    chat_id: chatId,
-    ...(businessConnectionId ? { business_connection_id: businessConnectionId } : {}),
-    text: notice.text,
-    ...(notice.entities.length ? { entities: notice.entities } : { parse_mode: "HTML" }),
-  });
-  return Boolean(noticeResponse);
+  return Boolean(response);
 }
 
 async function sendDailyGreeting(chatId: number, businessConnectionId?: string) {
@@ -1151,16 +1005,9 @@ export async function processTelegramPaymentUpdate(update: TelegramUpdate) {
     }
     const orderCode = extractOrderCode(message.text);
     if (orderCode) {
-      // Resolve the order and reserve the welcome concurrently. Context and
-      // activity writes can follow the reply without delaying payment details.
-      const [payment, shouldWelcome] = await Promise.all([
-        earlyPayment ? Promise.resolve(earlyPayment) : resolveOrderPayment(message.text, orderCode),
-        claimWelcomeWithin(message.chat.id).catch(() => true),
-      ]);
+      const payment = earlyPayment || await resolveOrderPayment(message.text, orderCode);
       const replied = await sendOrderInstructions(
-        message.chat.id, message.text, message.business_connection_id,
-        payment.amount, payment.hasPayment, payment.product, payment.offerLabel,
-        !shouldWelcome, receivedAt + DEFAULT_AUTO_REPLY_DELAY_MS
+        message.chat.id, message.business_connection_id, receivedAt + DEFAULT_AUTO_REPLY_DELAY_MS
       );
       if (payment.product) {
         await saveTelegramProductContext(message.chat.id, {
@@ -1183,7 +1030,7 @@ export async function processTelegramPaymentUpdate(update: TelegramUpdate) {
         await markTelegramChatOrder(message.chat.id).catch(() => undefined);
       }
       await noteTelegramChatActivity(message.chat.id).catch(() => undefined);
-      return NextResponse.json({ ok: true, replied, awaitingPayment: replied });
+      return NextResponse.json({ ok: true, replied, managerContact: replied });
     }
     if (isUnspecifiedAccountRequest(message.text)) {
       return NextResponse.json({ ok: true, ignored: "awaiting-account-service" });
@@ -1239,13 +1086,7 @@ export async function processTelegramPaymentUpdate(update: TelegramUpdate) {
           };
           const replied = await sendOrderInstructions(
             message.chat.id,
-            context.sourceMessage,
             message.business_connection_id,
-            contextPayment.amount,
-            true,
-            contextPayment.product,
-            contextPayment.offerLabel,
-            !(await claimWelcomeWithin(message.chat.id).catch(() => true))
           );
           if (replied && chatHistory.established) {
             await savePendingTelegramOrder({
@@ -1258,14 +1099,13 @@ export async function processTelegramPaymentUpdate(update: TelegramUpdate) {
             });
           }
           await noteTelegramChatActivity(message.chat.id).catch(() => undefined);
-          return NextResponse.json({ ok: true, replied, awaitingPayment: replied, paymentDetails: true });
+          return NextResponse.json({ ok: true, replied, managerContact: replied });
         }
       }
     }
     if (!orderCode && resolvedPayment.priceOnly) {
-      // A concrete offer is enough to provide payment details. Do not gate
-      // this on chat history: a first-time customer can place a precise order.
-      const shouldSendPaymentDetails = Boolean(
+      // A concrete purchase request should go to the manager for follow-up.
+      const isPurchaseRequest = Boolean(
         resolvedPayment.hasPayment
         && (
           isInstantPurchaseRequest(message.text, resolvedPayment.product)
@@ -1276,30 +1116,18 @@ export async function processTelegramPaymentUpdate(update: TelegramUpdate) {
         resolvedPayment.product
         && MANAGER_CONTACT_SLUGS.has(resolvedPayment.product.slug.toLowerCase())
       );
-      const replied = shouldSendPaymentDetails
+      const replied = isPurchaseRequest
         ? await sendOrderInstructions(
             message.chat.id,
-            message.text,
             message.business_connection_id,
-            resolvedPayment.amount,
-            true,
-            resolvedPayment.product,
-            resolvedPayment.offerLabel,
-            !(await claimWelcomeWithin(message.chat.id).catch(() => true))
           )
         : isManagerOnlyProduct
           ? await sendOrderInstructions(
               message.chat.id,
-              message.text,
-              message.business_connection_id,
-              "",
-              false,
-              resolvedPayment.product,
-              undefined,
-              !(await claimWelcomeWithin(message.chat.id).catch(() => true))
+              message.business_connection_id
             )
         : await sendPriceAnswer(message.chat.id, resolvedPayment, message.business_connection_id);
-      if (replied && shouldSendPaymentDetails) {
+      if (replied && isPurchaseRequest) {
         await savePendingTelegramOrder({
           chatId: message.chat.id,
           businessConnectionId: message.business_connection_id,
@@ -1311,7 +1139,7 @@ export async function processTelegramPaymentUpdate(update: TelegramUpdate) {
         await markTelegramChatOrder(message.chat.id).catch(() => undefined);
       }
       await noteTelegramChatActivity(message.chat.id).catch(() => undefined);
-      return NextResponse.json({ ok: true, replied, priceAnswer: replied });
+      return NextResponse.json({ ok: true, replied, managerContact: isPurchaseRequest && replied, priceAnswer: !isPurchaseRequest && replied });
     }
     if (!orderCode && !resolvedPayment.hasPayment) {
       const shouldSendQuietHoursNotice = isQuietHours()
@@ -1330,13 +1158,7 @@ export async function processTelegramPaymentUpdate(update: TelegramUpdate) {
     }
     const replied = await sendOrderInstructions(
       message.chat.id,
-      message.text,
       message.business_connection_id,
-      resolvedPayment.amount,
-      resolvedPayment.hasPayment,
-      resolvedPayment.product,
-      resolvedPayment.offerLabel,
-      !(await claimWelcomeWithin(message.chat.id).catch(() => true))
     );
     if (replied && resolvedPayment.hasPayment) {
       await savePendingTelegramOrder({
@@ -1350,7 +1172,7 @@ export async function processTelegramPaymentUpdate(update: TelegramUpdate) {
       await markTelegramChatOrder(message.chat.id).catch(() => undefined);
     }
     await noteTelegramChatActivity(message.chat.id).catch(() => undefined);
-    return NextResponse.json({ ok: true, replied, awaitingPayment: replied });
+    return NextResponse.json({ ok: true, replied, managerContact: replied });
   }
 
   if (message.photo?.length || message.document?.file_id) {
