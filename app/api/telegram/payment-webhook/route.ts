@@ -243,7 +243,7 @@ function isQuietHours() {
     hourCycle: "h23",
     hour12: false,
   }).format(new Date()));
-  return hour >= 0 && hour < 8;
+  return hour >= 0 && hour < 10;
 }
 
 function normalizeSearchText(value: string) {
@@ -727,7 +727,8 @@ async function sendPriceAnswer(
 async function sendOrderInstructions(
   chatId: number,
   businessConnectionId?: string,
-  replyNotBefore?: number
+  replyNotBefore?: number,
+  amountPmr?: number
 ) {
   if (replyNotBefore !== undefined) {
     const remaining = replyNotBefore - Date.now();
@@ -735,12 +736,26 @@ async function sendOrderInstructions(
   } else {
     await showTyping(chatId, businessConnectionId);
   }
+  const text = amountPmr !== undefined && amountPmr < 50
+    ? "Здравствуйте, в ближайшее время услуги стоимостью меньше 50 р ПМР не оформляем.\n\nИзвините за неудобства"
+    : "В ближайшее время с вами свяжется менеджер.";
   const response = await telegram("sendMessage", {
     chat_id: chatId,
     ...(businessConnectionId ? { business_connection_id: businessConnectionId } : {}),
-    text: "В ближайшее время с вами свяжется менеджер.",
+    text,
   });
   return Boolean(response);
+}
+
+function getPmrAmount(payment: ResolvedOrderPayment) {
+  if (typeof payment.sitePrice === "number" && Number.isFinite(payment.sitePrice)) return payment.sitePrice;
+  const amount = payment.amount.match(/\d+(?:[.,]\d+)?/)?.[0];
+  return amount ? Number(amount.replace(",", ".")) : undefined;
+}
+
+function isBelowMinimumOrderAmount(payment: ResolvedOrderPayment) {
+  const amount = getPmrAmount(payment);
+  return amount !== undefined && amount < 50;
 }
 
 async function sendDailyGreeting(chatId: number, businessConnectionId?: string) {
@@ -755,7 +770,7 @@ async function sendDailyGreeting(chatId: number, businessConnectionId?: string) 
 }
 
 async function sendQuietHoursNotice(chatId: number, businessConnectionId?: string) {
-  const text = "Здравствуйте! Сейчас нерабочее время. Рабочее время — с 08:00 до 00:00. Я могу не ответить сразу, потому что отдыхаю. Напишите свой вопрос или заказ — отвечу в рабочее время. Спасибо за понимание!";
+  const text = "Здравствуйте! Сейчас нерабочее время. Рабочее время — с 10:00 до 00:00. Я могу не ответить сразу, потому что отдыхаю. Напишите свой вопрос или заказ — отвечу в рабочее время. Спасибо за понимание!";
   const response = await telegram("sendMessage", {
     chat_id: chatId,
     ...(businessConnectionId ? { business_connection_id: businessConnectionId } : {}),
@@ -1007,7 +1022,10 @@ export async function processTelegramPaymentUpdate(update: TelegramUpdate) {
     if (orderCode) {
       const payment = earlyPayment || await resolveOrderPayment(message.text, orderCode);
       const replied = await sendOrderInstructions(
-        message.chat.id, message.business_connection_id, receivedAt + DEFAULT_AUTO_REPLY_DELAY_MS
+        message.chat.id,
+        message.business_connection_id,
+        receivedAt + DEFAULT_AUTO_REPLY_DELAY_MS,
+        getPmrAmount(payment),
       );
       if (payment.product) {
         await saveTelegramProductContext(message.chat.id, {
@@ -1018,7 +1036,7 @@ export async function processTelegramPaymentUpdate(update: TelegramUpdate) {
           sourceMessage: message.text,
         }).catch(() => undefined);
       }
-      if (replied && payment.hasPayment) {
+      if (replied && payment.hasPayment && !isBelowMinimumOrderAmount(payment)) {
         await savePendingTelegramOrder({
           chatId: message.chat.id,
           businessConnectionId: message.business_connection_id,
@@ -1087,8 +1105,10 @@ export async function processTelegramPaymentUpdate(update: TelegramUpdate) {
           const replied = await sendOrderInstructions(
             message.chat.id,
             message.business_connection_id,
+            undefined,
+            getPmrAmount(contextPayment),
           );
-          if (replied && chatHistory.established) {
+          if (replied && chatHistory.established && !isBelowMinimumOrderAmount(contextPayment)) {
             await savePendingTelegramOrder({
               chatId: message.chat.id,
               businessConnectionId: message.business_connection_id,
@@ -1120,14 +1140,18 @@ export async function processTelegramPaymentUpdate(update: TelegramUpdate) {
         ? await sendOrderInstructions(
             message.chat.id,
             message.business_connection_id,
+            undefined,
+            getPmrAmount(resolvedPayment),
           )
         : isManagerOnlyProduct
           ? await sendOrderInstructions(
               message.chat.id,
-              message.business_connection_id
+              message.business_connection_id,
+              undefined,
+              getPmrAmount(resolvedPayment),
             )
         : await sendPriceAnswer(message.chat.id, resolvedPayment, message.business_connection_id);
-      if (replied && isPurchaseRequest) {
+      if (replied && isPurchaseRequest && !isBelowMinimumOrderAmount(resolvedPayment)) {
         await savePendingTelegramOrder({
           chatId: message.chat.id,
           businessConnectionId: message.business_connection_id,
@@ -1159,8 +1183,10 @@ export async function processTelegramPaymentUpdate(update: TelegramUpdate) {
     const replied = await sendOrderInstructions(
       message.chat.id,
       message.business_connection_id,
+      undefined,
+      getPmrAmount(resolvedPayment),
     );
-    if (replied && resolvedPayment.hasPayment) {
+    if (replied && resolvedPayment.hasPayment && !isBelowMinimumOrderAmount(resolvedPayment)) {
       await savePendingTelegramOrder({
         chatId: message.chat.id,
         businessConnectionId: message.business_connection_id,
