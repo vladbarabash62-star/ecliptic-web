@@ -298,6 +298,7 @@ export async function POST(request: Request) {
       const chatId = callback.message?.chat?.id;
       if (!secret || !isNotificationManager(callback.from, chatId) || !chatId) return NextResponse.json({ ok: true, ignored: true });
       const action = callback.data.slice("notify:".length);
+      const recipientPage = action.match(/^recipients:(\d+)$/);
       try {
         if (action === "confirm" && !await isNotificationBot(token)) {
           throw new Error("Токен не соответствует @Ecliptic_Store_BOT или Telegram недоступен. Рассылка не запущена.");
@@ -308,8 +309,12 @@ export async function POST(request: Request) {
           });
         } else if (action === "preview") {
           await showNotificationPreview(chatId, token);
-        } else if (["start", "cancel", "stop", "status", "confirm", "button", "skip"].includes(action)) {
-          const result = await notificationBridge({ action, managerId: chatId });
+        } else if (["start", "cancel", "stop", "status", "confirm", "button", "skip"].includes(action) || recipientPage) {
+          const result = await notificationBridge({
+            action: recipientPage ? "recipients" : action,
+            managerId: chatId,
+            ...(recipientPage ? { offset: Number(recipientPage[1]) } : {}),
+          });
           if (action === "start") {
             await sendPlainTelegramMessage(chatId, "Отправьте сообщение, которое нужно разослать. Можно текст, фото, видео или GIF с подписью.", token, {
               inline_keyboard: [[{ text: "Отмена", callback_data: "notify:cancel" }]],
@@ -319,8 +324,26 @@ export async function POST(request: Request) {
           } else if (action === "status") {
             await sendPlainTelegramMessage(chatId, formatNotificationStatus(result.campaign), token, {
               inline_keyboard: [[{ text: "Обновить статус", callback_data: "notify:status" }],
+                [{ text: "Список получивших рассылку", callback_data: "notify:recipients:0" }],
                 [{ text: "Остановить рассылку", callback_data: "notify:stop" }]],
             });
+          } else if (recipientPage) {
+            const recipients = Array.isArray(result.recipients) ? result.recipients.map(Number).filter(Number.isSafeInteger) : [];
+            const total = Number(result.totalRecipients) || 0;
+            const offset = Number(result.offset) || 0;
+            const text = total
+              ? `Получивших рассылку: ${total}\nПоказаны ${offset + 1}–${offset + recipients.length} из ${total}.\n\nChat ID:\n${recipients.join("\n")}`
+              : "Пока нет подтверждённых доставок для текущей рассылки.";
+            const navigation = [] as Array<{ text: string; callback_data: string }>;
+            if (offset > 0) navigation.push({ text: "← Назад", callback_data: `notify:recipients:${Math.max(0, offset - 20)}` });
+            if (offset + recipients.length < total) navigation.push({ text: "Дальше →", callback_data: `notify:recipients:${offset + 20}` });
+            const replyMarkup = {
+              inline_keyboard: [
+                ...(navigation.length ? [navigation] : []),
+                [{ text: "К статусу рассылки", callback_data: "notify:status" }],
+              ],
+            };
+            await sendPlainTelegramMessage(chatId, text, token, replyMarkup);
           } else if (action === "button" || action === "skip") {
             await handleNotificationStep(chatId, result, token);
           } else {

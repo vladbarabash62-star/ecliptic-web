@@ -19,6 +19,7 @@ async function schema(db) {
   await db.batch([
     db.prepare("CREATE TABLE IF NOT EXISTS notification_subscribers (chat_id INTEGER PRIMARY KEY)"),
     db.prepare("CREATE TABLE IF NOT EXISTS notification_targets (campaign_id TEXT NOT NULL, chat_id INTEGER NOT NULL, PRIMARY KEY(campaign_id, chat_id))"),
+    db.prepare("CREATE TABLE IF NOT EXISTS notification_deliveries (campaign_id TEXT NOT NULL, chat_id INTEGER NOT NULL, delivered_at INTEGER NOT NULL, PRIMARY KEY(campaign_id, chat_id))"),
     db.prepare("CREATE TABLE IF NOT EXISTS notification_delivery_failures (chat_id INTEGER PRIMARY KEY, reason TEXT NOT NULL, updated_at INTEGER NOT NULL)"),
   ]);
 }
@@ -66,6 +67,26 @@ export class NotificationDispatcher {
       if (input.action === "status") {
         const active = await this.ctx.storage.get("campaign");
         return reply({ ok: true, campaign: summary(active) });
+      }
+      if (input.action === "recipients") {
+        const active = await this.ctx.storage.get("campaign");
+        if (!active) return reply({ ok: true, campaign: null, recipients: [], offset: 0, totalRecipients: 0 });
+        if (active.sent > 0 && active.cursor > 0) {
+          // Preserve recipients sent before this feature was deployed for an in-flight campaign.
+          await this.env.DB.prepare(`INSERT OR IGNORE INTO notification_deliveries(campaign_id, chat_id, delivered_at)
+            SELECT ?, targets.chat_id, ? FROM notification_targets targets
+            WHERE targets.campaign_id = ? AND targets.chat_id <= ?
+            AND NOT EXISTS (SELECT 1 FROM notification_delivery_failures failures
+              WHERE failures.chat_id = targets.chat_id AND failures.updated_at >= ?)`)
+            .bind(active.id, active.lastAttemptAt || Date.now(), active.id, active.cursor, active.at).run();
+        }
+        const total = Number((await this.env.DB.prepare("SELECT COUNT(*) AS n FROM notification_deliveries WHERE campaign_id = ?").bind(active.id).first())?.n || 0);
+        const limit = 20;
+        const requestedOffset = Number.isSafeInteger(input.offset) && input.offset >= 0 ? input.offset : 0;
+        const offset = total ? Math.min(Math.floor(requestedOffset / limit) * limit, Math.floor((total - 1) / limit) * limit) : 0;
+        const rows = await this.env.DB.prepare("SELECT chat_id FROM notification_deliveries WHERE campaign_id = ? ORDER BY delivered_at, chat_id LIMIT ? OFFSET ?")
+          .bind(active.id, limit, offset).all();
+        return reply({ ok: true, campaign: summary(active), recipients: (rows.results || []).map(row => Number(row.chat_id)), offset, totalRecipients: total, limit });
       }
       if (input.action === "stop") {
         const active = await this.ctx.storage.get("campaign");
@@ -157,6 +178,22 @@ export class NotificationDispatcher {
       const campaign = await this.ctx.storage.get("campaign");
       if (!campaign || !["scheduled", "running"].includes(campaign.state)) return;
       if (Date.now() < campaign.at) { await this.ctx.storage.setAlarm(campaign.at); return; }
+      if (!await this.ctx.storage.get("notification-deliveries-schema-v1")) {
+        await this.env.DB.prepare("CREATE TABLE IF NOT EXISTS notification_deliveries (campaign_id TEXT NOT NULL, chat_id INTEGER NOT NULL, delivered_at INTEGER NOT NULL, PRIMARY KEY(campaign_id, chat_id))").run();
+        await this.ctx.storage.put("notification-deliveries-schema-v1", true);
+      }
+      const backfillKey = `notification-deliveries-backfilled:${campaign.id}`;
+      if (!await this.ctx.storage.get(backfillKey)) {
+        if (campaign.sent > 0 && campaign.cursor > 0) {
+          await this.env.DB.prepare(`INSERT OR IGNORE INTO notification_deliveries(campaign_id, chat_id, delivered_at)
+            SELECT ?, targets.chat_id, ? FROM notification_targets targets
+            WHERE targets.campaign_id = ? AND targets.chat_id <= ?
+            AND NOT EXISTS (SELECT 1 FROM notification_delivery_failures failures
+              WHERE failures.chat_id = targets.chat_id AND failures.updated_at >= ?)`)
+            .bind(campaign.id, campaign.lastAttemptAt || Date.now(), campaign.id, campaign.cursor, campaign.at).run();
+        }
+        await this.ctx.storage.put(backfillKey, true);
+      }
       const target = await this.env.DB.prepare("SELECT chat_id FROM notification_targets WHERE campaign_id = ? AND chat_id > ? ORDER BY chat_id LIMIT 1").bind(campaign.id, campaign.cursor).first();
       if (!target) {
         campaign.state = "done";
@@ -193,7 +230,11 @@ export class NotificationDispatcher {
         return;
       }
       campaign.lastAttemptAt = Date.now();
-      if (result?.ok) campaign.sent++;
+      if (result?.ok) {
+        campaign.sent++;
+        await this.env.DB.prepare("INSERT OR IGNORE INTO notification_deliveries(campaign_id, chat_id, delivered_at) VALUES (?, ?, ?)")
+          .bind(campaign.id, target.chat_id, Date.now()).run();
+      }
       else {
         campaign.failed++;
         const reason = ["blocked", "deactivated", "not_started", "forbidden", "unknown"].includes(result.reason) ? result.reason : "unknown";

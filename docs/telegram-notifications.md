@@ -6,6 +6,8 @@ Europe/Chisinau. Confirm **Запланировать** to schedule. The status 
 progress and can stop the campaign. Sending begins at the requested time or later
 if the platform is delayed, with at least three seconds between successful attempts.
 Telegram's retry-after is respected. A deleted or uncopyable source stops the campaign.
+The status screen also opens a paginated list of chat IDs that successfully received
+the current campaign. New successful deliveries are recorded as the campaign runs.
 
 The bot copies the original message through Telegram's copyMessage API. This retains
 media and supported entities, subject to Telegram's copying restrictions. A message
