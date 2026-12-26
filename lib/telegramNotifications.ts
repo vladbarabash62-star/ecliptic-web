@@ -45,6 +45,14 @@ export function formatNotificationDate(at: number) {
   }).format(new Date(at));
 }
 
+export function formatNotificationInputDate(at: number) {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat("en-GB", {
+    timeZone: NOTIFICATION_TIME_ZONE, day: "2-digit", month: "2-digit", year: "numeric",
+    hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+  }).formatToParts(new Date(at)).map(part => [part.type, part.value]));
+  return `${parts.day}.${parts.month}.${parts.year} ${parts.hour}:${parts.minute}`;
+}
+
 export function formatNotificationStatus(value: unknown) {
   if (!value || typeof value !== "object") return "Рассылок пока нет.";
   const c = value as {
@@ -71,8 +79,6 @@ export function formatNotificationStatus(value: unknown) {
   ];
   for (const [key, label] of Object.entries(reasons)) if (errors[key]) lines.push(`• ${label} — ${errors[key]}`);
   if (c.failed > recorded) lines.push(`• Без сохранённой причины — ${c.failed - recorded}`);
-  if (c.lastAttemptAt) lines.push(`Последняя попытка: ${formatNotificationDate(c.lastAttemptAt)}`);
-  if (c.nextAttemptAt) lines.push(`Следующая попытка: ${formatNotificationDate(c.nextAttemptAt)}`);
   if (c.finishedAt) lines.push(`Завершение: ${formatNotificationDate(c.finishedAt)}`);
   return lines.join("\n");
 }
@@ -97,7 +103,7 @@ export async function configureNotificationCommands(chatId: number, token: strin
       scope: { type: "chat", chat_id: chatId },
       commands: [
         { command: "kom", description: "Меню управления" },
-        { command: "notifications", description: "Уведомления" },
+        { command: "notifications", description: "Создать рассылку" },
       ],
     }),
     signal: AbortSignal.timeout(10000),

@@ -60,9 +60,16 @@ export class NotificationDispatcher {
         await this.ctx.storage.put(key, { step: "content" });
         return reply({ ok: true, step: "content" });
       }
+      if (input.action === "edit") {
+        const active = await this.ctx.storage.get("campaign");
+        if (!active || !["scheduled", "running"].includes(active.state)) return reply({ error: "Нет запланированной или выполняющейся рассылки для изменения." }, 409);
+        await this.ctx.storage.put(key, { step: "edit_content", campaignId: active.id, button: active.button || null });
+        return reply({ ok: true, step: "edit_content" });
+      }
       if (input.action === "cancel") {
+        const draft = await this.ctx.storage.get(key);
         await this.ctx.storage.delete(key);
-        return reply({ ok: true });
+        return reply({ ok: true, editing: Boolean(draft?.campaignId) });
       }
       if (input.action === "status") {
         const active = await this.ctx.storage.get("campaign");
@@ -106,6 +113,10 @@ export class NotificationDispatcher {
           await this.ctx.storage.put(key, { step: "options", messageId: input.messageId });
           return reply({ ok: true, step: "options" });
         }
+        if (draft.step === "edit_content" && validId(input.messageId)) {
+          await this.ctx.storage.put(key, { ...draft, step: "edit_options", messageId: input.messageId });
+          return reply({ ok: true, step: "edit_options" });
+        }
         if (draft.step === "label") {
           const label = typeof input.text === "string" ? input.text.trim() : "";
           if (!label || label.length > 64) return reply({ ok: true, step: "invalid_label" });
@@ -126,20 +137,41 @@ export class NotificationDispatcher {
         return reply({ ok: true, step: "await_confirm" });
       }
       if (!draft) return reply({ error: "Сначала откройте уведомления." }, 400);
-      if (input.action === "button" && ["options", "date", "confirm", "preview"].includes(draft.step)) {
-        await this.ctx.storage.put(key, { step: "label", messageId: draft.messageId });
+      if (input.action === "button" && ["options", "date", "confirm", "preview", "edit_options"].includes(draft.step)) {
+        await this.ctx.storage.put(key, { ...draft, step: "label" });
         return reply({ ok: true, step: "label" });
       }
       if (input.action === "skip" && ["options", "label", "url", "preview", "date", "confirm"].includes(draft.step)) {
-        await this.ctx.storage.put(key, { step: "preview", messageId: draft.messageId });
+        await this.ctx.storage.put(key, { ...draft, step: "preview", button: null });
+        return reply({ ok: true, step: "preview" });
+      }
+      if (input.action === "edit-no-button" && draft.step === "edit_options") {
+        await this.ctx.storage.put(key, { ...draft, step: "preview", button: null });
+        return reply({ ok: true, step: "preview" });
+      }
+      if (input.action === "edit-keep-button" && draft.step === "edit_options") {
+        await this.ctx.storage.put(key, { ...draft, step: "preview" });
         return reply({ ok: true, step: "preview" });
       }
       if (input.action === "get_preview" && draft.step === "preview") {
         return reply({ ok: true, messageId: draft.messageId, button: draft.button || null });
       }
       if (input.action === "previewed" && draft.step === "preview") {
-        await this.ctx.storage.put(key, { ...draft, step: "date" });
-        return reply({ ok: true, step: "date" });
+        const step = draft.campaignId ? "edit_confirm" : "date";
+        await this.ctx.storage.put(key, { ...draft, step });
+        return reply({ ok: true, step, editing: Boolean(draft.campaignId) });
+      }
+      if (input.action === "edit-apply" && draft.step === "edit_confirm" && draft.campaignId) {
+        const active = await this.ctx.storage.get("campaign");
+        if (!active || active.id !== draft.campaignId || !["scheduled", "running"].includes(active.state)) {
+          return reply({ error: "Рассылка уже завершена или остановлена. Изменения не применены." }, 409);
+        }
+        active.messageId = draft.messageId;
+        active.button = draft.button || null;
+        active.contentEditedAt = Date.now();
+        await this.ctx.storage.put("campaign", active);
+        await this.ctx.storage.delete(key);
+        return reply({ ok: true, state: active.state, sent: active.sent, total: active.total });
       }
       if (input.action === "confirm" && draft.step === "confirm" && draft.at > Date.now()) {
         const previous = await this.ctx.storage.get("campaign");
