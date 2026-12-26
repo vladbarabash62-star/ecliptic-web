@@ -27,6 +27,8 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
+const notificationRecipientLabelCache = new Map<number, { label: string; expiresAt: number }>();
+
 function isStartCommand(text: string) {
   return /^(?:\/start|start)(?:\s|$)/i.test(text.trim());
 }
@@ -156,6 +158,41 @@ async function sendPlainTelegramMessage(chatId: number, text: string, token: str
   }).catch(() => null);
 
   return Boolean(response?.ok);
+}
+
+async function getNotificationRecipientLabel(chatId: number, token: string) {
+  const cached = notificationRecipientLabelCache.get(chatId);
+  if (cached && cached.expiresAt > Date.now()) return cached.label;
+  const label = await (async () => {
+    try {
+      const response = await fetch(`https://api.telegram.org/bot${token}/getChat`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ chat_id: chatId }),
+        signal: AbortSignal.timeout(5000),
+      });
+      const payload = await response.json() as {
+        ok?: boolean;
+        result?: { id?: number; username?: string; first_name?: string; last_name?: string };
+      };
+      if (!response.ok || !payload.ok || payload.result?.id !== chatId) return "Имя недоступно";
+      const username = payload.result.username ? `@${payload.result.username.replace(/^@/, "")}` : "";
+      const name = [payload.result.first_name, payload.result.last_name].filter(Boolean).join(" ").trim();
+      return name && username ? `${name} (${username})` : username || name || "Имя недоступно";
+    } catch {
+      return "Имя недоступно";
+    }
+  })();
+  notificationRecipientLabelCache.set(chatId, { label, expiresAt: Date.now() + 24 * 60 * 60 * 1000 });
+  return label;
+}
+
+async function getNotificationRecipientLabels(chatIds: number[], token: string) {
+  const labels: string[] = [];
+  for (let index = 0; index < chatIds.length; index += 5) {
+    labels.push(...await Promise.all(chatIds.slice(index, index + 5).map(chatId => getNotificationRecipientLabel(chatId, token))));
+  }
+  return labels;
 }
 
 async function showNotificationPreview(chatId: number, token: string) {
@@ -331,8 +368,9 @@ export async function POST(request: Request) {
             const recipients = Array.isArray(result.recipients) ? result.recipients.map(Number).filter(Number.isSafeInteger) : [];
             const total = Number(result.totalRecipients) || 0;
             const offset = Number(result.offset) || 0;
+            const labels = await getNotificationRecipientLabels(recipients, token);
             const text = total
-              ? `Получивших рассылку: ${total}\nПоказаны ${offset + 1}–${offset + recipients.length} из ${total}.\n\nChat ID:\n${recipients.join("\n")}`
+              ? `Получивших рассылку: ${total}\nПоказаны ${offset + 1}–${offset + recipients.length} из ${total}.\n\n${labels.map(label => `• ${escapeHtml(label)}`).join("\n")}`
               : "Пока нет подтверждённых доставок для текущей рассылки.";
             const navigation = [] as Array<{ text: string; callback_data: string }>;
             if (offset > 0) navigation.push({ text: "← Назад", callback_data: `notify:recipients:${Math.max(0, offset - 20)}` });
