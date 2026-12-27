@@ -146,7 +146,7 @@ function timeGreetingForManagerReply() {
     hourCycle: "h23",
   }).format(new Date()));
   if (hour >= 6 && hour < 16) return "Хорошего дня!";
-  if (hour >= 16) return "Приятного вечера!";
+  if (hour >= 16) return "С наступающим Новым годом!";
   return "Доброй ночи!";
 }
 
