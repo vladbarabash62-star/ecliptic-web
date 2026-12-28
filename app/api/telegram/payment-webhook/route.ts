@@ -139,15 +139,8 @@ function isReadyQuickReply(text?: string) {
   return Boolean(text?.trim().match(/^готово\s*✅?$/i));
 }
 
-function timeGreetingForManagerReply() {
-  const hour = Number(new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Europe/Chisinau",
-    hour: "2-digit",
-    hourCycle: "h23",
-  }).format(new Date()));
-  if (hour >= 6 && hour < 16) return "Хорошего дня!";
-  if (hour >= 16) return "С наступающим Новым годом!";
-  return "Доброй ночи!";
+function seasonalGreetingForManagerReply() {
+  return "С наступающим Новым годом! 🎄";
 }
 
 async function sendReadyQuickReplyGreeting(chatId: number, businessConnectionId: string) {
@@ -155,7 +148,7 @@ async function sendReadyQuickReplyGreeting(chatId: number, businessConnectionId:
   const response = await telegram("sendMessage", {
     chat_id: chatId,
     business_connection_id: businessConnectionId,
-    text: timeGreetingForManagerReply(),
+    text: seasonalGreetingForManagerReply(),
   });
   return Boolean(response);
 }
