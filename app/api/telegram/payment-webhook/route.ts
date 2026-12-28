@@ -16,6 +16,7 @@ import {
   type PendingTelegramOrder,
 } from "../../../../lib/telegramPendingOrderStore";
 import {
+  getTelegramAccountNoticeTemplate,
   saveTelegramAccountNoticeTemplateDirect,
 } from "../../../../lib/telegramCustomEmojiStore";
 import { claimDailyGreeting, claimInactiveChatNotice, noteTelegramChatActivity } from "../../../../lib/telegramDailyGreetingStore";
@@ -720,7 +721,8 @@ async function sendPriceAnswer(
 async function sendOrderInstructions(
   chatId: number,
   businessConnectionId?: string,
-  replyNotBefore?: number
+  replyNotBefore?: number,
+  productSlug?: string
 ) {
   if (replyNotBefore !== undefined) {
     const remaining = replyNotBefore - Date.now();
@@ -733,7 +735,44 @@ async function sendOrderInstructions(
     ...(businessConnectionId ? { business_connection_id: businessConnectionId } : {}),
     text: "В ближайшее время с вами свяжется менеджер.",
   });
-  return Boolean(response);
+  if (!response) return false;
+  if (productSlug?.toLowerCase() !== "telegram-accounts") return true;
+
+  const customTemplate = await getTelegramAccountNoticeTemplate().catch(() => null);
+  const validCustomTemplate = customTemplate?.text
+    && /Прочтите\s+перед\s+входом\s+в\s+аккаунт/i.test(customTemplate.text)
+    && /ключ\s+доступа/i.test(customTemplate.text)
+    && /облачн(?:ый|ого)\s+парол/i.test(customTemplate.text)
+    && /Не\s+спамьте\s+и\s+не\s+делайте\s+рассылок/i.test(customTemplate.text);
+  const notice = validCustomTemplate
+    ? customTemplate
+    : {
+        text: [
+          "❗️ <b>Важно! Прочтите перед входом в аккаунт</b> ❗️",
+          "",
+          "После передачи аккаунта <b>ответственность за его дальнейшее использование несете только вы.</b>",
+          "",
+          "<b>Обязательно:</b>",
+          "",
+          "⏳ <b>Первые 48 часов</b> минимизируйте действия в аккаунте.",
+          "",
+          "🛡 <b>Установите ключ доступа</b> (физический или виртуальный)",
+          "",
+          "😎 <b>Включите облачный пароль</b> для защиты аккаунта",
+          "",
+          "❌ <b>Не спамьте и не делайте рассылок</b>",
+          "",
+          "❗️ При нарушении правил мы не несём ответственности за блокировки, ограничения и сохранность аккаунта. Дополнительно.",
+        ].join("\n"),
+        entities: [],
+      };
+  const noticeResponse = await telegram("sendMessage", {
+    chat_id: chatId,
+    ...(businessConnectionId ? { business_connection_id: businessConnectionId } : {}),
+    text: notice.text,
+    ...(notice.entities.length ? { entities: notice.entities } : { parse_mode: "HTML" }),
+  });
+  return Boolean(noticeResponse);
 }
 
 async function sendDailyGreeting(chatId: number, businessConnectionId?: string) {
@@ -1003,6 +1042,7 @@ export async function processTelegramPaymentUpdate(update: TelegramUpdate) {
         message.chat.id,
         message.business_connection_id,
         receivedAt + DEFAULT_AUTO_REPLY_DELAY_MS,
+        payment.product?.slug,
       );
       if (payment.product) {
         await saveTelegramProductContext(message.chat.id, {
@@ -1082,6 +1122,8 @@ export async function processTelegramPaymentUpdate(update: TelegramUpdate) {
           const replied = await sendOrderInstructions(
             message.chat.id,
             message.business_connection_id,
+            undefined,
+            product.slug,
           );
           if (replied && chatHistory.established) {
             await savePendingTelegramOrder({
@@ -1115,11 +1157,15 @@ export async function processTelegramPaymentUpdate(update: TelegramUpdate) {
         ? await sendOrderInstructions(
             message.chat.id,
             message.business_connection_id,
+            undefined,
+            resolvedPayment.product?.slug,
           )
         : isManagerOnlyProduct
           ? await sendOrderInstructions(
               message.chat.id,
               message.business_connection_id,
+              undefined,
+              resolvedPayment.product?.slug,
             )
         : await sendPriceAnswer(message.chat.id, resolvedPayment, message.business_connection_id);
       if (replied && isPurchaseRequest) {
@@ -1154,6 +1200,8 @@ export async function processTelegramPaymentUpdate(update: TelegramUpdate) {
     const replied = await sendOrderInstructions(
       message.chat.id,
       message.business_connection_id,
+      undefined,
+      resolvedPayment.product?.slug,
     );
     if (replied && resolvedPayment.hasPayment) {
       await savePendingTelegramOrder({
