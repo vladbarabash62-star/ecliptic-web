@@ -141,7 +141,7 @@ function isReadyQuickReply(text?: string) {
 }
 
 function seasonalGreetingForManagerReply() {
-  return "С наступающим Новым годом! 🎄";
+  return "С Новым годом! 🎄";
 }
 
 async function sendReadyQuickReplyGreeting(chatId: number, businessConnectionId: string) {
